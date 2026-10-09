@@ -162,7 +162,7 @@ GameObject:
   - component: {fileID: 9383822}
   - component: {fileID: 9383821}
   - component: {fileID: 9383820}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -965,7 +965,7 @@ GameObject:
   - component: {fileID: 159160303}
   - component: {fileID: 159160302}
   - component: {fileID: 159160301}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1353,7 +1353,7 @@ GameObject:
   - component: {fileID: 232867024}
   - component: {fileID: 232867023}
   - component: {fileID: 232867022}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1465,7 +1465,7 @@ GameObject:
   - component: {fileID: 239932430}
   - component: {fileID: 239932429}
   - component: {fileID: 239932428}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Walk_East
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1987,12 +1987,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1308203546}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &330585547
 MonoBehaviour:
@@ -3068,7 +3068,7 @@ GameObject:
   - component: {fileID: 696106059}
   - component: {fileID: 696106058}
   - component: {fileID: 696106057}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_East
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4417,7 +4417,7 @@ GameObject:
   - component: {fileID: 912722560}
   - component: {fileID: 912722559}
   - component: {fileID: 912722558}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5070,7 +5070,7 @@ GameObject:
   - component: {fileID: 1056026369}
   - component: {fileID: 1056026368}
   - component: {fileID: 1056026367}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Walk_North
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5506,7 +5506,7 @@ GameObject:
   - component: {fileID: 1139536086}
   - component: {fileID: 1139536085}
   - component: {fileID: 1139536084}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Ramp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5799,7 +5799,7 @@ GameObject:
   - component: {fileID: 1165011299}
   - component: {fileID: 1165011298}
   - component: {fileID: 1165011297}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Ramp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5951,7 +5951,7 @@ GameObject:
   - component: {fileID: 1221506347}
   - component: {fileID: 1221506346}
   - component: {fileID: 1221506345}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6542,7 +6542,7 @@ GameObject:
   - component: {fileID: 1305809951}
   - component: {fileID: 1305809950}
   - component: {fileID: 1305809949}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8128,7 +8128,7 @@ GameObject:
   - component: {fileID: 1615835978}
   - component: {fileID: 1615835977}
   - component: {fileID: 1615835976}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_North
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8240,7 +8240,7 @@ GameObject:
   - component: {fileID: 1641138398}
   - component: {fileID: 1641138397}
   - component: {fileID: 1641138396}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_South
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8495,7 +8495,7 @@ GameObject:
   - component: {fileID: 1742224634}
   - component: {fileID: 1742224633}
   - component: {fileID: 1742224632}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_East
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10424,7 +10424,7 @@ GameObject:
   - component: {fileID: 2009927387}
   - component: {fileID: 2009927386}
   - component: {fileID: 2009927385}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_North
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10648,7 +10648,7 @@ GameObject:
   - component: {fileID: 2028451825}
   - component: {fileID: 2028451824}
   - component: {fileID: 2028451823}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Floor_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
