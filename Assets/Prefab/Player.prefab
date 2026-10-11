@@ -104,7 +104,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1283863852595518185}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 71f82245235a7964ab0a387c0b2abea6, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -190,8 +190,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   spawnPoint: {fileID: 0}
-  moveSpeed: 15
-  jumpForce: 10
+  moveSpeed: 5
+  jumpForce: 5
   groundCheck: {fileID: 1548705338319344243}
   groundDistance: 0.4
   groundMask:
@@ -209,7 +209,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eba3a56e096f70e46a520d6190c825b0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerLook
-  mouseSensitivity: 50
+  mouseSensitivity: 10
   cam: {fileID: 1654284824872935834}
 --- !u!1 &1349259945730593073
 GameObject:

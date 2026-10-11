@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 public class PlayerLook : MonoBehaviour
 {
-    public float mouseSensitivity = 10f;
+    public float mouseSensitivity = 5f;
     public Transform cam;
     
     private float xRotation = 0f;
