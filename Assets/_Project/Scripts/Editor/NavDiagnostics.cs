@@ -32,6 +32,35 @@ public static class NavDiagnostics
         EditorSceneManager.MarkAllScenesDirty();
     }
 
+    // Bakes without the scene's Player capsule (its MeshRenderer would otherwise be baked in as an
+    // obstacle at the spawn). The Player is only deactivated for the bake; RestorePlayer undoes that.
+    [MenuItem("Tools/Nav Bake without Player (start)")]
+    public static void BakeWithoutPlayer()
+    {
+        var player = GameObject.Find("Player");
+        var surface = Object.FindFirstObjectByType<NavMeshSurface>();
+        if (player != null)
+        {
+            SessionState.SetBool("NavBake.playerWasActive", player.activeSelf);
+            player.SetActive(false);
+        }
+        Unity.AI.Navigation.Editor.NavMeshAssetManager.instance.StartBakingSurfaces(new Object[] { surface });
+    }
+
+    [MenuItem("Tools/Nav Bake without Player (restore Player)")]
+    public static void RestorePlayer()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null)
+        {
+            // Inactive objects are not found by GameObject.Find; search the scene roots.
+            foreach (var r in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+                if (r.name == "Player") player = r;
+        }
+        if (player != null) player.SetActive(SessionState.GetBool("NavBake.playerWasActive", true));
+        EditorSceneManager.MarkAllScenesDirty();
+    }
+
     [MenuItem("Tools/Nav Diagnostics (report)")]
     public static void Run()
     {
