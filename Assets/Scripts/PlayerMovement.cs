@@ -28,7 +28,25 @@ public class PlayerMovement : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         playerInput = new PlayerInput();
-        rb.transform.position = spawnPoint.position;
+
+        if (spawnPoint == null)
+        {
+            GameObject spawnObj = GameObject.Find("Markers/Spawns/PlayerSpawn");
+            if (spawnObj != null)
+            {
+                spawnPoint = spawnObj.transform;
+            }
+            else
+            {
+                Debug.LogError("Could not find Markers/Spawn/PlayerSpawn in the scene.");
+            }
+        }
+
+        if (spawnPoint != null)
+        {
+            rb.position = spawnPoint.position;
+            rb.rotation = spawnPoint.rotation;
+        }
     }
 
     // Update is called once per frame
