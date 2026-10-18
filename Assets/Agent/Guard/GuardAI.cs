@@ -64,10 +64,8 @@ public class GuardAI : MonoBehaviour
     private const float T = 6f, SearchRadius = 30f, ArriveDist = 1.5f;
 
     // Anti-Oscillation
-    private ActionType lastActionType = ActionType.Patrol;
-    private float actionCooldown = 0f;
-    private const float MIN_ACTION_TIME = 1.5f;
     private Vector3 lastTarget = Vector3.zero;
+    private ActionType lastActionType = ActionType.Patrol;
 
     public static class SquadMemory
     {
@@ -116,8 +114,6 @@ public class GuardAI : MonoBehaviour
     {
         UpdatePerception();
 
-        if (actionCooldown > 0) actionCooldown -= Time.deltaTime;
-
         Percept p = new Percept
         {
             CanSeePlayer = canSeePlayer,
@@ -130,20 +126,6 @@ public class GuardAI : MonoBehaviour
         };
 
         AgentAction action = Decide(p);
-
-        // Anti-Oscillation override
-        if (action.Type != lastActionType)
-        {
-            if (actionCooldown <= 0f || action.Type == ActionType.Attack)
-            {
-                lastActionType = action.Type;
-                actionCooldown = MIN_ACTION_TIME;
-            }
-            else
-            {
-                action.Type = lastActionType;
-            }
-        }
 
         // --- NEW: If the guard is waiting at a patrol point, force it to stop moving ---
         if (isWaitingAtPatrol && action.Type == ActionType.Patrol)
@@ -358,6 +340,7 @@ public class GuardAI : MonoBehaviour
         {
             agent.SetDestination(action.Target);
             lastTarget = action.Target;
+            lastActionType = action.Type;
         }
 
         // Rotate towards movement (skip if we are stopped and waiting)
