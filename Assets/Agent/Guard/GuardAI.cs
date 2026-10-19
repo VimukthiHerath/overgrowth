@@ -104,7 +104,7 @@ public class GuardAI : MonoBehaviour
 
     }
 
-    void Update()
+    void FixedUpdate()
     {
         UpdatePerception();
 
@@ -116,15 +116,15 @@ public class GuardAI : MonoBehaviour
             SelfPosition = transform.position,
             HasSound = hasSound,
             SoundPosition = soundPosition,
-            SoundLoudness = soundLoudness
+            SoundLoudness = soundLoudness,
+            TimeSinceHeard = timeSinceHeard
         };
 
-        AgentAction action = Decide(p);
+        Decide(p);
 
         ExecuteAction(action);
-
+        timeSinceHeard += Time.deltaTime;
         hasSound = false;
-        soundLoudness = 0f;
     }
 
     private void UpdatePerception()
@@ -154,83 +154,127 @@ public class GuardAI : MonoBehaviour
         timeSinceSeen += Time.deltaTime;
     }
 
-    private AgentAction Decide(in Percept p)
+    private void Decide(in Percept p)
     {
         if (p.CanSeePlayer)
         {
-            return new AgentAction
-            {
-                Type = ActionType.Attack,
-                Target = p.LastKnownPlayerPos,
-                Urgency = 100f,
-                Reason = "Visible: attack"
-            };
+            action.Type = ActionType.Attack;
+            action.Target = p.LastKnownPlayerPos;
+            action.Urgency = 100f;
+            action.Reason = "Visible: attack";
         }
 
         float c = Mathf.Exp(-p.TimeSinceSeen / T);
 
         float n = 0f;
-        if (p.HasSound)
-            n = Mathf.Clamp01(p.SoundLoudness * (1f - Vector3.Distance(p.SelfPosition, p.SoundPosition) / hearingRange));
+        if (p.TimeSinceHeard < 999f && p.SoundLoudness > 0f)
+        {
+            float soundFreshness = Mathf.Exp(-p.TimeSinceHeard / T);
+            float distFalloff = Mathf.Clamp01(1f - Vector3.Distance(p.SelfPosition, p.SoundPosition) / hearingRange);
+            n = Mathf.Clamp01(p.SoundLoudness * soundFreshness * distFalloff);
+        }
 
         float d = Vector3.Distance(p.SelfPosition, p.LastKnownPlayerPos);
 
-        float cLow = Fuzzy.Down(c, 0f, 0.4f), cMed = Fuzzy.Tri(c, 0.2f, 0.5f, 0.8f), cHigh = Fuzzy.Up(c, 0.6f, 1f);
-        float nQuiet = Fuzzy.Down(n, 0f, 0.3f), nAud = Fuzzy.Tri(n, 0.2f, 0.45f, 0.7f), nLoud = Fuzzy.Up(n, 0.55f, 0.85f);
-        float dNear = Fuzzy.Down(d, 5f, 10f), dMid = Fuzzy.Tri(d, 5f, 12f, 20f), dFar = Fuzzy.Up(d, 15f, 25f);
+        // Confidence fuzzy sets
+        float cLow = Fuzzy.Down(c, 0f, 0.4f);
+        float cMed = Fuzzy.Tri(c, 0.2f, 0.5f, 0.8f);
+        float cHigh = Fuzzy.Up(c, 0.6f, 1f);
 
-        float chase = Fuzzy.Or(cHigh, Fuzzy.And(cMed, nQuiet));
-        float investigate = Fuzzy.Or(nLoud, Fuzzy.Or(Fuzzy.And(cMed, nAud), Fuzzy.And(cLow, nAud)));
-        float search = Fuzzy.And(Fuzzy.And(cLow, nQuiet), Fuzzy.Or(dNear, dMid));
-        float patrol = Fuzzy.And(Fuzzy.And(cLow, nQuiet), dFar);
+        // Noise fuzzy sets
+        float nQuiet = Fuzzy.Down(n, 0f, 0.3f);
+        float nAud = Fuzzy.Tri(n, 0.2f, 0.45f, 0.7f);
+        float nLoud = Fuzzy.Up(n, 0.55f, 0.85f);
 
-        if (p.TimeSinceSeen > 999f && n < 0.3f) patrol = 1f;
+        // Distance fuzzy sets
+        float dNear = Fuzzy.Down(d, 5f, 10f);
+        float dMid = Fuzzy.Tri(d, 5f, 12f, 20f);
+        float dFar = Fuzzy.Up(d, 15f, 25f);
+
+        // Fuzzy rules
+        float chase =
+            Fuzzy.Or(
+                Fuzzy.And(cHigh, dNear),
+                Fuzzy.Or(
+                    Fuzzy.And(cMed, Fuzzy.And(nLoud, dMid)),
+                    Fuzzy.And(cHigh, dMid)
+                )
+            );
+
+        float investigate =
+            Fuzzy.Or(
+                Fuzzy.And(cMed, nAud),
+                Fuzzy.Or(
+                    Fuzzy.And(cMed, dMid),
+                    Fuzzy.Or(
+                        Fuzzy.And(cHigh, dFar),
+                        Fuzzy.And(nLoud, dNear)
+                    )
+                )
+            );
+
+        float search =
+            Fuzzy.Or(
+                Fuzzy.And(cLow, nAud),
+                Fuzzy.Or(
+                    Fuzzy.And(cMed, dFar),
+                    Fuzzy.And(nAud, dNear)
+                )
+            );
+
+        float patrol =
+            Fuzzy.Or(
+                Fuzzy.And(cLow, nQuiet),
+                Fuzzy.Or(
+                    Fuzzy.And(cLow, dFar),
+                    Fuzzy.And(nQuiet, dFar)
+                )
+            );
 
         float sum = chase + investigate + search + patrol + 1e-5f;
         float urgency = (chase * 90 + investigate * 60 + search * 40 + patrol * 15) / sum;
         string why = $"c={c:F2} n={n:F2} d={d:F0} | C{chase:F2} I{investigate:F2} S{search:F2} P{patrol:F2} u={urgency:F0}";
 
-        float best = Mathf.Max(Mathf.Max(chase, investigate), Mathf.Max(search, patrol));
+        float best = Mathf.Max(chase, investigate, search, patrol);
 
-        if (best == investigate && p.HasSound)
-            return new AgentAction
-            {
-                Type = ActionType.Investigate,
-                Target = p.SoundPosition,
-                Urgency = urgency,
-                Reason = "Investigate " + why
-            };
-
-        if (best == chase)
-            return new AgentAction
-            {
-                Type = ActionType.MoveTo,
-                Target = playerTransform.position,
-                Urgency = urgency,
-                Reason = "Chase " + why
-            };
-
-        if (best == search)
-            return new AgentAction
-            {
-                Type = ActionType.MoveTo,
-                Target = NextHideSpot(p),
-                Urgency = urgency,
-                Reason = "Search " + why
-            };
-
-        return new AgentAction
+        if (best < 1e-4f)
         {
-            Type = ActionType.Patrol,
-            Target = NextPatrolPoint(p),
-            Urgency = urgency,
-            Reason = "Patrol " + why
+            action.Type = ActionType.Patrol;
+            action.Target = NextPatrolPoint(p);
+            action.Urgency = 15f;
+            action.Reason = "No intel: patrol";
+        } 
+        else if (chase >= best)
+        { 
+            action.Type = ActionType.MoveTo;
+            action.Target = playerTransform.position;
+            action.Urgency = urgency;
+            action.Reason = "Chase " + why;
+        }
+        else if (investigate >= best)
+        {
+            action.Type = ActionType.Investigate;
+            action.Target = p.SoundPosition;
+            action.Urgency = urgency;
+            action.Reason = "Investigate " + why;
+        }
+        else if (search >= best)
+        {
+            action.Type = ActionType.MoveTo;
+            action.Target = ClosestHideSpot(p);
+            action.Urgency = urgency;
+            action.Reason = "Search " + why;
+        }
+        else
+        {
+            action.Type = ActionType.Patrol;
+            action.Target = NextPatrolPoint(p);
+            action.Urgency = urgency,
+            action.Reason = "Patrol " + why;
         };
     }
 
-    private int lastCheckedSpot = -1;
-
-    private Vector3 NextHideSpot(in Percept p)
+    private Vector3 ClosestHideSpot(in Percept p)
     {
         if (hideSpots.Count == 0) return p.SelfPosition;
 
