@@ -205,24 +205,24 @@ public class GuardAI : MonoBehaviour
         float intensity = Mathf.Clamp01(p.SoundLoudness * freshness);
 
         // Confidence sets
-        float cLow = Fuzzy.Down(c, 0.0f, 0.4f);
-        float cMed = Fuzzy.Tri(c, 0.2f, 0.5f, 0.8f);
-        float cHigh = Fuzzy.Up(c, 0.6f, 1.0f);
+        float cLow = Fuzzy.Trap(c, 0.00f, 0.00f, 0.25f, 0.45f);
+        float cMed = Fuzzy.Trap(c, 0.20f, 0.40f, 0.65f, 0.85f);
+        float cHigh = Fuzzy.Trap(c, 0.60f, 0.85f, 1.00f, 1.00f);
 
         // Player distance sets
-        float dNear = Fuzzy.Down(dNorm, 0.2f, 0.4f);
-        float dMid = Fuzzy.Tri(dNorm, 0.2f, 0.5f, 0.8f);
-        float dFar = Fuzzy.Up(dNorm, 0.6f, 1.0f);
+        float dNear = Fuzzy.Trap(dNorm, 0.00f, 0.00f, 0.30f, 0.50f);
+        float dMid = Fuzzy.Trap(dNorm, 0.20f, 0.35f, 0.60f, 0.85f);
+        float dFar = Fuzzy.Trap(dNorm, 0.65f, 0.90f, 1.00f, 1.00f);
 
         // Sound distance sets
-        float sNear = Fuzzy.Down(sNorm, 0.2f, 0.4f);
-        float sMid = Fuzzy.Tri(sNorm, 0.2f, 0.5f, 0.8f);
-        float sFar = Fuzzy.Up(sNorm, 0.6f, 1.0f);
+        float sNear = Fuzzy.Trap(sNorm, 0.00f, 0.00f, 0.25f, 0.45f);
+        float sMid = Fuzzy.Trap(sNorm, 0.15f, 0.30f, 0.60f, 0.85f);
+        float sFar = Fuzzy.Trap(sNorm, 0.70f, 0.95f, 1.00f, 1.00f);
 
         // Sound intensity sets
-        float nQuiet = Fuzzy.Down(intensity, 0.0f, 0.3f);
-        float nAud = Fuzzy.Tri(intensity, 0.2f, 0.45f, 0.7f);
-        float nLoud = Fuzzy.Up(intensity, 0.55f, 0.85f);
+        float nQuiet = Fuzzy.Trap(intensity, 0.00f, 0.00f, 0.20f, 0.40f);
+        float nAud = Fuzzy.Trap(intensity, 0.15f, 0.30f, 0.55f, 0.75f);
+        float nLoud = Fuzzy.Trap(intensity, 0.55f, 0.80f, 1.00f, 1.00f);
 
         // CHASE: "Confident AND close or heard a loud sound near AND the player is mid-range"
         float chase =
