@@ -196,91 +196,99 @@ public class GuardAI : MonoBehaviour
 
         float c = Mathf.Exp(-p.TimeSinceSeen / T);
 
-        float n = 0f;
-        if (p.TimeSinceHeard < 999f && p.SoundLoudness > 0f)
-        {
-            float soundFreshness = Mathf.Exp(-p.TimeSinceHeard / T);
-            float distFalloff = Mathf.Clamp01(1f - Vector3.Distance(p.SelfPosition, p.SoundPosition) / hearingRange);
-            n = Mathf.Clamp01(p.SoundLoudness * soundFreshness * distFalloff);
-        }
-
         float d = Vector3.Distance(p.SelfPosition, p.LastKnownPlayerPos);
+        float dNorm = Mathf.Clamp01(d / visionRange);
 
-        // Confidence fuzzy sets
-        float cLow = Fuzzy.Down(c, 0f, 0.4f);
+        float soundDist = p.TimeSinceHeard < 999f && p.SoundLoudness > 0f ? Vector3.Distance(p.SelfPosition, p.SoundPosition) : float.MaxValue;
+        float sNorm = Mathf.Clamp01(soundDist / hearingRange);
+        float freshness = Mathf.Exp(-p.TimeSinceHeard / T);
+        float intensity = Mathf.Clamp01(p.SoundLoudness * freshness);
+
+        // Confidence sets
+        float cLow = Fuzzy.Down(c, 0.0f, 0.4f);
         float cMed = Fuzzy.Tri(c, 0.2f, 0.5f, 0.8f);
-        float cHigh = Fuzzy.Up(c, 0.6f, 1f);
+        float cHigh = Fuzzy.Up(c, 0.6f, 1.0f);
 
-        // Noise fuzzy sets
-        float nQuiet = Fuzzy.Down(n, 0f, 0.3f);
-        float nAud = Fuzzy.Tri(n, 0.2f, 0.45f, 0.7f);
-        float nLoud = Fuzzy.Up(n, 0.55f, 0.85f);
+        // Player distance sets
+        float dNear = Fuzzy.Down(dNorm, 0.2f, 0.4f);
+        float dMid = Fuzzy.Tri(dNorm, 0.2f, 0.5f, 0.8f);
+        float dFar = Fuzzy.Up(dNorm, 0.6f, 1.0f);
 
-        // Distance fuzzy sets
-        float dNear = Fuzzy.Down(d, 5f, 10f);
-        float dMid = Fuzzy.Tri(d, 5f, 12f, 20f);
-        float dFar = Fuzzy.Up(d, 15f, 25f);
+        // Sound distance sets
+        float sNear = Fuzzy.Down(sNorm, 0.2f, 0.4f);
+        float sMid = Fuzzy.Tri(sNorm, 0.2f, 0.5f, 0.8f);
+        float sFar = Fuzzy.Up(sNorm, 0.6f, 1.0f);
 
-        // Fuzzy rules
+        // Sound intensity sets
+        float nQuiet = Fuzzy.Down(intensity, 0.0f, 0.3f);
+        float nAud = Fuzzy.Tri(intensity, 0.2f, 0.45f, 0.7f);
+        float nLoud = Fuzzy.Up(intensity, 0.55f, 0.85f);
+
+        // CHASE: "Confident AND close or heard a loud sound near AND the player is mid-range"
         float chase =
             Fuzzy.Or(
                 Fuzzy.And(cHigh, dNear),
                 Fuzzy.Or(
-                    Fuzzy.And(cMed, Fuzzy.And(nLoud, dMid)),
+                    Fuzzy.And(cMed, Fuzzy.And(nLoud, sNear)),
                     Fuzzy.And(cHigh, dMid)
                 )
             );
 
+        // INVESTIGATE: "audible sound nearby" or "medium confidence"
         float investigate =
             Fuzzy.Or(
-                Fuzzy.And(cLow, nAud),
+                Fuzzy.And(nAud, sNear),
                 Fuzzy.Or(
-                    Fuzzy.And(cMed, dMid),
+                    Fuzzy.And(cMed, nAud),
                     Fuzzy.Or(
-                        Fuzzy.And(cHigh, dFar),
-                        Fuzzy.And(nLoud, dNear)
+                        Fuzzy.And(cMed, dMid),
+                        Fuzzy.Or(
+                            Fuzzy.And(cHigh, dFar),
+                            Fuzzy.And(nLoud, sFar)
+                        )
                     )
                 )
             );
 
+        // SEARCH: "low confidence + audible sound" or "audible + mid distance"
         float search =
             Fuzzy.Or(
-                Fuzzy.And(cMed, nAud),
+                Fuzzy.And(cLow, nAud),
                 Fuzzy.Or(
                     Fuzzy.And(cMed, dFar),
-                    Fuzzy.And(nAud, dNear)
+                    Fuzzy.And(nAud, sMid)
                 )
             );
 
+        // PATROL: "nothing heard AND nothing seen" or "far away and quiet"
         float patrol =
             Fuzzy.Or(
                 Fuzzy.And(cLow, nQuiet),
                 Fuzzy.Or(
                     Fuzzy.And(cLow, dFar),
-                    Fuzzy.And(nQuiet, dFar)
+                    Fuzzy.And(nQuiet, sFar)
                 )
             );
 
         float sum = chase + investigate + search + patrol + 1e-5f;
         float urgency = (chase * 90 + investigate * 60 + search * 40 + patrol * 15) / sum;
-        string why = $"c={c:F2} n={n:F2} d={d:F0} | C{chase:F2} I{investigate:F2} S{search:F2} P{patrol:F2} u={urgency:F0}";
+
+        string why = $"c={c:F2} dN={dNorm:F2} sN={sNorm:F2} i={intensity:F2} | " +
+                     $"C{chase:F2} I{investigate:F2} S{search:F2} P{patrol:F2} u={urgency:F0}";
 
         float best = Mathf.Max(chase, investigate, search, patrol);
 
         float distToPreviousTarget = Vector3.Distance(p.SelfPosition, action.Target);
-        reachedTarget = false;
-        if (distToPreviousTarget <= ArriveDist)
-        {
-            reachedTarget = true;
-        }
+        bool reachedTarget = distToPreviousTarget <= ArriveDist;
 
         if (best < 1e-4f)
         {
-            if((action.Type == ActionType.Chase || action.Type == ActionType.Investigate) && reachedTarget)
+            if ((action.Type == ActionType.Chase || action.Type == ActionType.Investigate) && reachedTarget)
             {
                 action.Type = ActionType.Search;
                 action.Target = ClosestHideSpot(p);
-                action.Reason = "Searching After chasing/Investigating";
+                action.Urgency = 40f;
+                action.Reason = "Search after Chase/Investigate (no intel)";
                 return;
             }
 
@@ -290,9 +298,11 @@ public class GuardAI : MonoBehaviour
             action.Target = NextPatrolPoint();
             action.Urgency = 15f;
             action.Reason = "No intel: patrol";
-        } 
-        else if (chase >= best)
-        { 
+            return;
+        }
+
+        if (chase >= best)
+        {
             action.Type = ActionType.Chase;
             action.Target = playerTransform.position;
             action.Urgency = urgency;
@@ -328,7 +338,7 @@ public class GuardAI : MonoBehaviour
             action.Target = NextPatrolPoint();
             action.Urgency = urgency;
             action.Reason = "Patrol " + why;
-        };
+        }
     }
 
     private Vector3 ClosestHideSpot(in Percept p)
