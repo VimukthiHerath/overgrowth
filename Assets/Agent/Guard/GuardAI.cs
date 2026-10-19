@@ -71,7 +71,7 @@ public class GuardAI : MonoBehaviour
 
     // Fuzzy Constants
     [Header("Fuzzy Constants")]
-    public const float T = 6f; 
+    public const float T = 6f;
     private const float ArriveDist = 1.5f;
 
 
@@ -97,6 +97,20 @@ public class GuardAI : MonoBehaviour
         else
         {
             Debug.LogWarning("No 'Markers/HideSpots' parent found in the scene.");
+        }
+
+        GameObject CoverSpotsParent = GameObject.Find("Markers/CoverPoints");
+        if (CoverSpotsParent != null)
+        {
+            foreach (Transform coverSpot in CoverSpotsParent.GetComponentsInChildren<Transform>())
+            {
+                if (coverSpot != CoverSpotsParent.transform)
+                    hideSpots.Add(coverSpot);
+            }
+        }
+        else
+        {
+            Debug.LogWarning("No 'Markers/CoverPoints' parent found in the scene.");
         }
     }
 
@@ -298,6 +312,14 @@ public class GuardAI : MonoBehaviour
         else
         {
             if (action.Type != ActionType.Patrol && !reachedTarget) return;
+
+            if (action.Type == ActionType.Chase || action.Type == ActionType.Investigate)
+            {
+                action.Type = ActionType.Search;
+                action.Target = ClosestHideSpot(p);
+                action.Reason = "Searching After chasing/Investigating";
+                return;
+            }
 
             action.Type = ActionType.Patrol;
             action.Target = NextPatrolPoint();
