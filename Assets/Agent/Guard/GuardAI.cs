@@ -171,6 +171,9 @@ public class GuardAI : MonoBehaviour
                     timeSinceSeen = 0f;
                     lastKnownPlayerPos = playerTransform.position;
                     lastCheckedSpot = -1;
+
+                    agent.velocity = Vector3.zero;
+
                     return;
                 }
             }
@@ -230,7 +233,7 @@ public class GuardAI : MonoBehaviour
 
         float investigate =
             Fuzzy.Or(
-                Fuzzy.And(cMed, nAud),
+                Fuzzy.And(cLow, nAud),
                 Fuzzy.Or(
                     Fuzzy.And(cMed, dMid),
                     Fuzzy.Or(
@@ -242,7 +245,7 @@ public class GuardAI : MonoBehaviour
 
         float search =
             Fuzzy.Or(
-                Fuzzy.And(cLow, nAud),
+                Fuzzy.And(cMed, nAud),
                 Fuzzy.Or(
                     Fuzzy.And(cMed, dFar),
                     Fuzzy.And(nAud, dNear)
@@ -273,15 +276,15 @@ public class GuardAI : MonoBehaviour
 
         if (best < 1e-4f)
         {
-            if (action.Type != ActionType.Patrol && !reachedTarget) return;
-
-            if(action.Type == ActionType.Chase || action.Type == ActionType.Investigate)
+            if((action.Type == ActionType.Chase || action.Type == ActionType.Investigate) && reachedTarget)
             {
                 action.Type = ActionType.Search;
                 action.Target = ClosestHideSpot(p);
                 action.Reason = "Searching After chasing/Investigating";
                 return;
             }
+
+            if (action.Type != ActionType.Patrol && !reachedTarget) return;
 
             action.Type = ActionType.Patrol;
             action.Target = NextPatrolPoint();
@@ -311,15 +314,15 @@ public class GuardAI : MonoBehaviour
         }
         else
         {
-            if (action.Type != ActionType.Patrol && !reachedTarget) return;
-
-            if (action.Type == ActionType.Chase || action.Type == ActionType.Investigate)
+            if ((action.Type == ActionType.Chase || action.Type == ActionType.Investigate) && reachedTarget)
             {
                 action.Type = ActionType.Search;
                 action.Target = ClosestHideSpot(p);
                 action.Reason = "Searching After chasing/Investigating";
                 return;
             }
+
+            if (action.Type != ActionType.Patrol && !reachedTarget) return;
 
             action.Type = ActionType.Patrol;
             action.Target = NextPatrolPoint();
@@ -394,9 +397,14 @@ public class GuardAI : MonoBehaviour
         agent.SetDestination(action.Target);
 
         // Rotate towards movement (skip if we are stopped and waiting)
-        if (agent.velocity.sqrMagnitude > 0.1f)
+        if (agent.velocity.sqrMagnitude > 0.1f || canSeePlayer)
         {
+            // Rotate towards the direction of movement, if canSeePlayer is true, rotate towards the player instead
             Quaternion lookRotation = Quaternion.LookRotation(agent.velocity.normalized);
+            if (canSeePlayer)
+            {
+                lookRotation = Quaternion.LookRotation(playerTransform.position - transform.position);
+            }
             transform.rotation = Quaternion.RotateTowards(transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
         }
 
