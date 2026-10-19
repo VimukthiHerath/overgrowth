@@ -26,6 +26,7 @@ public struct Percept
     public bool HasSound;
     public Vector3 SoundPosition;
     public float SoundLoudness;
+    public float TimeSinceHeard;
 }
 
 [RequireComponent(typeof(NavMeshAgent))]
@@ -51,6 +52,7 @@ public class GuardAI : MonoBehaviour
     private NavMeshAgent agent;
     private readonly List<Transform> hideSpots = new List<Transform>();
     private int patrolIndex = 0;
+    private AgentAction action;
 
     // Patrol Wait Logic Variables
     private float patrolWaitTimer = 0f;
@@ -60,12 +62,15 @@ public class GuardAI : MonoBehaviour
     private bool canSeePlayer = false;
     private float timeSinceSeen = 999f;
     private Vector3 lastKnownPlayerPos;
+    private int lastCheckedSpot = -1;
     private bool hasSound = false;
     private Vector3 soundPosition;
+    private float timeSinceHeard = 999f;
     private float soundLoudness = 0f;
 
     // Fuzzy Constants
-    private const float T = 6f; 
+    [Header("Fuzzy Constants")]
+    public const float T = 6f; 
     private const float ArriveDist = 1.5f;
 
     private ActionType lastActionType = ActionType.Patrol;
@@ -100,6 +105,7 @@ public class GuardAI : MonoBehaviour
             hasSound = true;
             soundPosition = pos;
             soundLoudness = loudness;
+            timeSinceHeard = 0f;
         }
 
     }
