@@ -3,9 +3,10 @@ using UnityEngine;
 using UnityEngine.AI;
 
 public enum ActionType { 
-    MoveTo, 
+    Chase, 
     Attack, 
     Investigate, 
+    Search,
     Patrol 
 }
 
@@ -46,13 +47,13 @@ public class GuardAI : MonoBehaviour
     [Header("Patrol Settings")]
     public List<Transform> patrolPoints = new List<Transform>();
     public float patrolWaitTime = 3f;
-    private Vector3 lastTarget = Vector3.zero;
 
     // Internal State
     private NavMeshAgent agent;
     private readonly List<Transform> hideSpots = new List<Transform>();
     private int patrolIndex = 0;
     private AgentAction action;
+    private bool reachedTarget = false;
 
     // Patrol Wait Logic Variables
     private float patrolWaitTimer = 0f;
@@ -73,12 +74,17 @@ public class GuardAI : MonoBehaviour
     public const float T = 6f; 
     private const float ArriveDist = 1.5f;
 
-    private ActionType lastActionType = ActionType.Patrol;
 
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
         agent.updateRotation = false;
+
+        action.Type = ActionType.Patrol;
+        action.Target = NextPatrolPoint();
+        action.Urgency = 15f;
+        action.Reason = "Starting Duty to Patrol the Area";
+
         GameObject hideSpotsParent = GameObject.Find("Markers/HideSpots");
         if (hideSpotsParent != null)
         {
@@ -168,6 +174,7 @@ public class GuardAI : MonoBehaviour
             action.Target = p.LastKnownPlayerPos;
             action.Urgency = 100f;
             action.Reason = "Visible: attack";
+            return;
         }
 
         float c = Mathf.Exp(-p.TimeSinceSeen / T);
@@ -243,16 +250,33 @@ public class GuardAI : MonoBehaviour
 
         float best = Mathf.Max(chase, investigate, search, patrol);
 
+        float distToPreviousTarget = Vector3.Distance(p.SelfPosition, action.Target);
+        reachedTarget = false;
+        if (distToPreviousTarget <= ArriveDist)
+        {
+            reachedTarget = true;
+        }
+
         if (best < 1e-4f)
         {
+            if (action.Type != ActionType.Patrol && !reachedTarget) return;
+
+            if(action.Type == ActionType.Chase || action.Type == ActionType.Investigate)
+            {
+                action.Type = ActionType.Search;
+                action.Target = ClosestHideSpot(p);
+                action.Reason = "Searching After chasing/Investigating";
+                return;
+            }
+
             action.Type = ActionType.Patrol;
-            action.Target = NextPatrolPoint(p);
+            action.Target = NextPatrolPoint();
             action.Urgency = 15f;
             action.Reason = "No intel: patrol";
         } 
         else if (chase >= best)
         { 
-            action.Type = ActionType.MoveTo;
+            action.Type = ActionType.Chase;
             action.Target = playerTransform.position;
             action.Urgency = urgency;
             action.Reason = "Chase " + why;
@@ -266,25 +290,27 @@ public class GuardAI : MonoBehaviour
         }
         else if (search >= best)
         {
-            action.Type = ActionType.MoveTo;
+            action.Type = ActionType.Search;
             action.Target = ClosestHideSpot(p);
             action.Urgency = urgency;
             action.Reason = "Search " + why;
         }
         else
         {
+            if (action.Type != ActionType.Patrol && !reachedTarget) return;
+
             action.Type = ActionType.Patrol;
-            action.Target = NextPatrolPoint(p);
-            action.Urgency = urgency,
+            action.Target = NextPatrolPoint();
+            action.Urgency = urgency;
             action.Reason = "Patrol " + why;
         };
     }
 
     private Vector3 ClosestHideSpot(in Percept p)
     {
-        if (hideSpots.Count == 0) return p.SelfPosition;
+        if (hideSpots.Count == 0) return transform.position;
 
-        if (lastCheckedSpot >= 0 && Vector3.Distance(p.SelfPosition, hideSpots[lastCheckedSpot].position) < ArriveDist)
+        if (lastCheckedSpot >= 0 && Vector3.Distance(transform.position, hideSpots[lastCheckedSpot].position) < ArriveDist)
         {
             lastCheckedSpot = -1;
         }
@@ -313,11 +339,11 @@ public class GuardAI : MonoBehaviour
         return hideSpots[bestIndex].position;
     }
 
-    private Vector3 NextPatrolPoint(in Percept p)
+    private Vector3 NextPatrolPoint()
     {
-        if (patrolPoints.Count == 0) return p.SelfPosition;
+        if (patrolPoints.Count == 0) return transform.position;
 
-        if (Vector3.Distance(p.SelfPosition, patrolPoints[patrolIndex].position) < ArriveDist && !isWaitingAtPatrol)
+        if (Vector3.Distance(transform.position, patrolPoints[patrolIndex].position) < ArriveDist && !isWaitingAtPatrol)
         {
             isWaitingAtPatrol = true;
             patrolWaitTimer = patrolWaitTime;
@@ -344,8 +370,6 @@ public class GuardAI : MonoBehaviour
         agent.speed = Mathf.Lerp(walkSpeed, runSpeed, action.Urgency / 100f);
 
         agent.SetDestination(action.Target);
-        lastTarget = action.Target;
-        lastActionType = action.Type;
 
         // Rotate towards movement (skip if we are stopped and waiting)
         if (agent.velocity.sqrMagnitude > 0.1f)
@@ -361,6 +385,6 @@ public class GuardAI : MonoBehaviour
 
         // Debug log to show the waiting status
         string stateInfo = isWaitingAtPatrol ? $" (Waiting: {patrolWaitTimer:F1}s)" : "";
-        Debug.Log($"<color=cyan>[{gameObject.name}]</color> {action.Type}{stateInfo} | {action.Reason}");
+        Debug.Log($"<color=cyan>[{gameObject.name}]</color> {action.Type}{stateInfo} | {action.Reason} | {reachedTarget}");
     }
 }
