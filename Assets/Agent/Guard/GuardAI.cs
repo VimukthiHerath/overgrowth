@@ -234,29 +234,23 @@ public class GuardAI : MonoBehaviour
                 )
             );
 
-        // INVESTIGATE: "audible sound nearby" or "medium confidence"
+        // INVESTIGATE: "audible sound nearby"
         float investigate =
             Fuzzy.Or(
                 Fuzzy.And(nAud, sNear),
                 Fuzzy.Or(
-                    Fuzzy.And(cMed, nAud),
-                    Fuzzy.Or(
-                        Fuzzy.And(cMed, dMid),
-                        Fuzzy.Or(
-                            Fuzzy.And(cHigh, dFar),
-                            Fuzzy.And(nLoud, sFar)
-                        )
-                    )
+                    Fuzzy.And(nLoud, Fuzzy.Or(sNear, sMid)),
+                    Fuzzy.And(cLow, Fuzzy.Or(dMid, dFar))
                 )
             );
 
         // SEARCH: "low confidence + audible sound" or "audible + mid distance"
         float search =
             Fuzzy.Or(
-                Fuzzy.And(cLow, nAud),
+                Fuzzy.And(cMed, dFar),
                 Fuzzy.Or(
-                    Fuzzy.And(cMed, dFar),
-                    Fuzzy.And(nAud, sMid)
+                    Fuzzy.And(cHigh, dFar),
+                    Fuzzy.And(cMed, dMid)
                 )
             );
 
