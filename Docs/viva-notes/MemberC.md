@@ -53,4 +53,16 @@ Validation: 32 drone decision assertions passed, including alert timing, lost-si
 
 ## Integration still needed
 
-Connect the existing decisions to Member D's shared body/motor and the shared SoundBus so the model moves and guards react. DroneSandboxDriver currently shows decisions, draws a magenta proposed path and emits an event/beep. It does not implement the team's production motor. Check clearance and add hover height exactly once. The final robot dog Blender model is also outstanding for Member C's graphics requirement.
+Connect the existing decisions to Member D's shared body/motor and the shared SoundBus so the model moves and guards react. DroneSandboxDriver currently shows decisions, draws a magenta proposed path and emits an event/beep. It does not implement the team's production motor. Check clearance and add hover height exactly once.
+
+## Second Blender model: robot dog
+
+`Blender/RobotDog.blend` is the editable military utility dog. Cubes form the body, battery cover, angular legs and feet; low-sided cylinders form the motors and camera. Small bevels soften the edges. The model has 1,276 triangles, four materials and UVs on all 29 meshes.
+
+At Unity scale 1 it is 0.705 m wide, 1.262 m long and 0.86 m tall. The feet meet the ground and the prefab faces +Z. Twelve named leg pivots and a head pivot keep parts ready for later rigid-part animation; there is no walk cycle or armature yet.
+
+The source, FBX, Unity URP materials, reusable prefab and human-scale preview scene are saved. **Tools > OVERGROWTH > Show Robot Dog** opens the preview and checks imported dimensions, UVs, pivots and facing. These checks passed and the model was visually inspected beside a static 1.8 m capsule.
+
+"I used a ground-level origin and metre scale so the model imports at a predictable size. Named hip and knee pivots allow the movement owner to articulate each leg without changing the geometry. UVs allow textures later; this first version uses plain military colors."
+
+Member C has now created both model prototypes: security drone and robot dog. The robot dog's AI belongs to Member A; shared movement and animation integration belongs to Member D. Review the models with the team before final integration.
