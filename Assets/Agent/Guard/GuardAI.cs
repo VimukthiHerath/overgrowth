@@ -71,8 +71,8 @@ public class GuardAI : MonoBehaviour
 
     // Fuzzy Constants
     [Header("Fuzzy Constants")]
-    public const float T = 6f;
-    private const float ArriveDist = 1.5f;
+    public float T = 6f;
+    private float ArriveDist = 1.5f;
 
 
     void Start()
@@ -230,7 +230,7 @@ public class GuardAI : MonoBehaviour
                 Fuzzy.And(cHigh, dNear),
                 Fuzzy.Or(
                     Fuzzy.And(cMed, Fuzzy.And(nLoud, sNear)),
-                    Fuzzy.And(cHigh, dMid)
+                    Fuzzy.And(cHigh, Fuzzy.Or(dMid, dFar))
                 )
             );
 
@@ -240,7 +240,7 @@ public class GuardAI : MonoBehaviour
                 Fuzzy.And(nAud, sNear),
                 Fuzzy.Or(
                     Fuzzy.And(nLoud, Fuzzy.Or(sNear, sMid)),
-                    Fuzzy.And(cLow, Fuzzy.Or(dMid, dFar))
+                    Fuzzy.And(sMid, Fuzzy.Or(nAud, nLoud))
                 )
             );
 
@@ -265,7 +265,7 @@ public class GuardAI : MonoBehaviour
             );
 
         float sum = chase + investigate + search + patrol + 1e-5f;
-        float urgency = (chase * 90 + investigate * 60 + search * 40 + patrol * 15) / sum;
+        float urgency = (chase * 90 + search * 60 + investigate * 40 + patrol * 15) / sum;
 
         string why = $"c={c:F2} dN={dNorm:F2} sN={sNorm:F2} i={intensity:F2} | " +
                      $"C{chase:F2} I{investigate:F2} S{search:F2} P{patrol:F2} u={urgency:F0}";
@@ -280,13 +280,21 @@ public class GuardAI : MonoBehaviour
             if ((action.Type == ActionType.Chase || action.Type == ActionType.Investigate) && reachedTarget)
             {
                 action.Type = ActionType.Search;
-                action.Target = ClosestHideSpot(p);
+                action.Target = lastKnownPlayerPos;
                 action.Urgency = 40f;
                 action.Reason = "Search after Chase/Investigate (no intel)";
                 return;
             }
 
             if (action.Type != ActionType.Patrol && !reachedTarget) return;
+            else if ( action.Type == ActionType.Patrol && reachedTarget)
+            {
+                action.Type = ActionType.Chase;
+                action.Target = lastKnownPlayerPos;
+                action.Urgency = 40f;
+                action.Reason = "Search after Chase/Investigate (no intel)";
+                return;
+            }
 
             action.Type = ActionType.Patrol;
             action.Target = NextPatrolPoint();
