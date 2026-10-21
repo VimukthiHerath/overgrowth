@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-public enum ActionType { 
+public enum GuardActionType { 
     Chase, 
     Attack, 
     Investigate, 
@@ -10,15 +10,15 @@ public enum ActionType {
     Patrol 
 }
 
-public struct AgentAction
+public struct GuardAgentAction
 {
-    public ActionType Type;
+    public GuardActionType Type;
     public Vector3 Target;
     public float Urgency;
     public string Reason;
 }
 
-public struct Percept
+public struct GuardPercept
 {
     public bool CanSeePlayer;
     public float TimeSinceSeen;
@@ -52,7 +52,7 @@ public class GuardAI : MonoBehaviour
     private NavMeshAgent agent;
     private readonly List<Transform> hideSpots = new List<Transform>();
     private int patrolIndex = 0;
-    private AgentAction action;
+    private GuardAgentAction action;
     private readonly bool reachedTarget = false;
 
     //Animation
@@ -95,7 +95,7 @@ public class GuardAI : MonoBehaviour
         animator.SetBool(isRunning, false);
         animator.SetBool(hasPistol, false);
         
-        action.Type = ActionType.Patrol;
+        action.Type = GuardActionType.Patrol;
         action.Target = NextPatrolPoint();
         action.Urgency = 15f;
         action.Reason = "Starting Duty to Patrol the Area";
@@ -149,7 +149,7 @@ public class GuardAI : MonoBehaviour
     {
         UpdatePerception();
 
-        Percept p = new Percept
+        GuardPercept p = new GuardPercept
         {
             CanSeePlayer = canSeePlayer,
             TimeSinceSeen = timeSinceSeen,
@@ -198,11 +198,11 @@ public class GuardAI : MonoBehaviour
         timeSinceSeen += Time.deltaTime;
     }
 
-    private void Decide(in Percept p)
+    private void Decide(in GuardPercept p)
     {
         if (p.CanSeePlayer)
         {
-            action.Type = ActionType.Attack;
+            action.Type = GuardActionType.Attack;
             action.Target = p.LastKnownPlayerPos;
             action.Urgency = 100f;
             action.Reason = "Visible: attack";
@@ -292,26 +292,26 @@ public class GuardAI : MonoBehaviour
 
         if (best < 1e-4f)
         {
-            if ((action.Type == ActionType.Chase || action.Type == ActionType.Investigate) && reachedTarget)
+            if ((action.Type == GuardActionType.Chase || action.Type == GuardActionType.Investigate) && reachedTarget)
             {
-                action.Type = ActionType.Search;
+                action.Type = GuardActionType.Search;
                 action.Target = lastKnownPlayerPos;
                 action.Urgency = 40f;
                 action.Reason = "Search after Chase/Investigate (no intel)";
                 return;
             }
 
-            if (action.Type != ActionType.Patrol && !reachedTarget) return;
-            else if ( action.Type != ActionType.Patrol && reachedTarget)
+            if (action.Type != GuardActionType.Patrol && !reachedTarget) return;
+            else if ( action.Type != GuardActionType.Patrol && reachedTarget)
             {
-                action.Type = ActionType.Chase;
+                action.Type = GuardActionType.Chase;
                 action.Target = lastKnownPlayerPos;
                 action.Urgency = 40f;
                 action.Reason = "Search after Chase/Investigate (no intel)";
                 return;
             }
 
-            action.Type = ActionType.Patrol;
+            action.Type = GuardActionType.Patrol;
             action.Target = NextPatrolPoint();
             action.Urgency = 15f;
             action.Reason = "No intel: patrol";
@@ -320,45 +320,45 @@ public class GuardAI : MonoBehaviour
 
         if (chase >= best)
         {
-            action.Type = ActionType.Chase;
+            action.Type = GuardActionType.Chase;
             action.Target = playerTransform.position;
             action.Urgency = urgency;
             action.Reason = "Chase " + why;
         }
         else if (investigate >= best)
         {
-            action.Type = ActionType.Investigate;
+            action.Type = GuardActionType.Investigate;
             action.Target = p.SoundPosition;
             action.Urgency = urgency;
             action.Reason = "Investigate " + why;
         }
         else if (search >= best)
         {
-            action.Type = ActionType.Search;
+            action.Type = GuardActionType.Search;
             action.Target = ClosestHideSpot(p);
             action.Urgency = urgency;
             action.Reason = "Search " + why;
         }
         else
         {
-            if ((action.Type == ActionType.Chase || action.Type == ActionType.Investigate) && reachedTarget)
+            if ((action.Type == GuardActionType.Chase || action.Type == GuardActionType.Investigate) && reachedTarget)
             {
-                action.Type = ActionType.Search;
+                action.Type = GuardActionType.Search;
                 action.Target = ClosestHideSpot(p);
                 action.Reason = "Searching After chasing/Investigating";
                 return;
             }
 
-            if (action.Type != ActionType.Patrol && !reachedTarget) return;
+            if (action.Type != GuardActionType.Patrol && !reachedTarget) return;
 
-            action.Type = ActionType.Patrol;
+            action.Type = GuardActionType.Patrol;
             action.Target = NextPatrolPoint();
             action.Urgency = urgency;
             action.Reason = "Patrol " + why;
         }
     }
 
-    private Vector3 ClosestHideSpot(in Percept p)
+    private Vector3 ClosestHideSpot(in GuardPercept p)
     {
         if (hideSpots.Count == 0) return transform.position;
 
@@ -404,7 +404,7 @@ public class GuardAI : MonoBehaviour
         return patrolPoints[patrolIndex].position;
     }
 
-    private void ExecuteAction(AgentAction action)
+    private void ExecuteAction(GuardAgentAction action)
     {
 
         if (isWaitingAtPatrol)
@@ -443,7 +443,7 @@ public class GuardAI : MonoBehaviour
             transform.rotation = Quaternion.RotateTowards(transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
         }
 
-        if (action.Type == ActionType.Attack)
+        if (action.Type == GuardActionType.Attack)
         {
             animator.SetBool(isRunning, false);
             animator.SetBool(isWalking, false);
