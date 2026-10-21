@@ -21,13 +21,11 @@ public class PlayerMovement : MonoBehaviour
 
     private bool isGrounded;
 
-    private PlayerInput playerInput;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         rb = GetComponent<Rigidbody>();
-        playerInput = new PlayerInput();
 
         if (spawnPoint == null)
         {
