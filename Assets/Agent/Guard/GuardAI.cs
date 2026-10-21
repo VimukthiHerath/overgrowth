@@ -60,6 +60,8 @@ public class GuardAI : MonoBehaviour
     private static readonly int isWalking = Animator.StringToHash("isWalking");
     private static readonly int isRunning = Animator.StringToHash("isRunning");
     private static readonly int hasPistol = Animator.StringToHash("hasPistol");
+    private static readonly int isShooting = Animator.StringToHash("isShooting");
+    private static readonly int isLookingAround = Animator.StringToHash("isLookingAround");
 
 
     // Patrol Wait Logic Variables
@@ -404,8 +406,6 @@ public class GuardAI : MonoBehaviour
 
     private void ExecuteAction(AgentAction action)
     {
-        animator.SetBool(isWalking, agent.speed>0 && action.Urgency<50);
-        animator.SetBool(isRunning, action.Urgency > 50 && agent.speed>0);
 
         if (isWaitingAtPatrol)
         {
@@ -422,6 +422,12 @@ public class GuardAI : MonoBehaviour
         }
 
         agent.speed = Mathf.Lerp(walkSpeed, runSpeed, action.Urgency / 100f);
+        animator.SetBool(isWalking, agent.velocity.sqrMagnitude > 0.1f);
+        animator.SetBool(isRunning, action.Urgency > 50 && agent.speed>walkSpeed);
+
+        bool shouldLookAround = !canSeePlayer && agent.velocity.sqrMagnitude < 0.1f;
+
+        animator.SetBool(isLookingAround, shouldLookAround);
 
         agent.SetDestination(action.Target);
 
@@ -439,7 +445,14 @@ public class GuardAI : MonoBehaviour
 
         if (action.Type == ActionType.Attack)
         {
+            animator.SetBool(isRunning, false);
+            animator.SetBool(isWalking, false);
+            animator.SetBool(isShooting, true);
             Debug.Log("Attacking the player!");
+        }
+        else
+        {
+            animator.SetBool(isShooting, false);
         }
 
         // Debug log to show the waiting status

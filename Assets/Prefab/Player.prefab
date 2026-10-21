@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 3102621042871817862}
   - component: {fileID: 1235766597081567650}
   - component: {fileID: 7695626774350463742}
+  - component: {fileID: 5591189897794595821}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -211,6 +212,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerLook
   mouseSensitivity: 10
   cam: {fileID: 1654284824872935834}
+--- !u!114 &5591189897794595821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1283863852595518185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0679e15d57c51a24bad7675580680aa8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SoundEmitter
 --- !u!1 &1349259945730593073
 GameObject:
   m_ObjectHideFlags: 0
