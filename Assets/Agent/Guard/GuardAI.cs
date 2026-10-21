@@ -53,7 +53,14 @@ public class GuardAI : MonoBehaviour
     private readonly List<Transform> hideSpots = new List<Transform>();
     private int patrolIndex = 0;
     private AgentAction action;
-    private bool reachedTarget = false;
+    private readonly bool reachedTarget = false;
+
+    //Animation
+    private Animator animator;
+    private static readonly int isWalking = Animator.StringToHash("isWalking");
+    private static readonly int isRunning = Animator.StringToHash("isRunning");
+    private static readonly int hasPistol = Animator.StringToHash("hasPistol");
+
 
     // Patrol Wait Logic Variables
     private float patrolWaitTimer = 0f;
@@ -80,6 +87,12 @@ public class GuardAI : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         agent.updateRotation = false;
 
+        animator = GetComponent<Animator>();
+
+        animator.SetBool(isWalking, false);
+        animator.SetBool(isRunning, false);
+        animator.SetBool(hasPistol, false);
+        
         action.Type = ActionType.Patrol;
         action.Target = NextPatrolPoint();
         action.Urgency = 15f;
@@ -287,7 +300,7 @@ public class GuardAI : MonoBehaviour
             }
 
             if (action.Type != ActionType.Patrol && !reachedTarget) return;
-            else if ( action.Type == ActionType.Patrol && reachedTarget)
+            else if ( action.Type != ActionType.Patrol && reachedTarget)
             {
                 action.Type = ActionType.Chase;
                 action.Target = lastKnownPlayerPos;
@@ -391,9 +404,13 @@ public class GuardAI : MonoBehaviour
 
     private void ExecuteAction(AgentAction action)
     {
+        animator.SetBool(isWalking, agent.speed>0 && action.Urgency<50);
+        animator.SetBool(isRunning, action.Urgency > 50 && agent.speed>0);
 
         if (isWaitingAtPatrol)
         {
+            animator.SetBool(isWalking, false);
+            animator.SetBool(isRunning, false);
             patrolWaitTimer -= Time.deltaTime;
 
             if (patrolWaitTimer <= 0f)
