@@ -66,3 +66,11 @@ The source, FBX, Unity URP materials, reusable prefab and human-scale preview sc
 "I used a ground-level origin and metre scale so the model imports at a predictable size. Named hip and knee pivots allow the movement owner to articulate each leg without changing the geometry. UVs allow textures later; this first version uses plain military colors."
 
 Member C has now created both model prototypes: security drone and robot dog. The robot dog's AI belongs to Member A; shared movement and animation integration belongs to Member D. Review the models with the team before final integration.
+
+## Drone model: separate moving rotors
+
+The drone export now keeps four centered `Rotor_LF/LB/RF/RB` pivots, each controlling one propeller mesh. Only the stationary body parts are combined by material. There are eight exported meshes, four materials and 1,336 triangles after removing collapsed propeller-bevel faces. The geometry matches the editable source's world positions, correcting offsets in the old combined export.
+
+"I can group stationary geometry to reduce object count, but moving parts need independent transforms or a rig. Each propeller now spins around its own center without turning the arms or other blades. The imported pivots use local Z after FBX axis conversion; the whole drone can still move and hover through its root."
+
+Blender and Unity checks passed for independent rotation. Unity also confirmed UVs, dimensions, centered pivots and the saved sandbox's model/driver references. No rotor animation clip or production motor is attached yet; the transforms are ready for Member D's animation work.

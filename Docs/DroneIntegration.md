@@ -36,6 +36,14 @@ For an edge-case demo in Play mode, select SecurityDrone and use its Driver Insp
 6. Share one WatchPointClaims per active drone group. Dispose the brain when its body is removed. The sandbox driver resets its claims between Play sessions, including when domain reload is disabled.
 7. Replace/disable DroneSandboxDriver when the real AgentBody/PerceptionSensor/AgentMotor is attached so the brain is not ticked twice. Use the final player's eye transform in ThreatMap, with the correct eye offset.
 
+### Model rotor transforms
+
+The updated SecurityDrone FBX retains its existing asset GUID and has four independent `Rotor_LF`, `Rotor_LB`, `Rotor_RF`, and `Rotor_RB` pivots, each with one propeller child. Static arms/motor housings stay in the four material-group body meshes. There are eight meshes total and 1,336 triangles after removing collapsed bevel faces from the propeller export meshes. The export now uses the correct source world positions, fixing offsets from the previous combined version. The sandbox's scale 0.5 still gives a width of about 1.35 m.
+
+The verified spin axis is each imported pivot's **local Z** (not local Y); FBX axis conversion makes that axis vertical relative to the drone. A motor can rotate a pivot with `pivot.Rotate(0, 0, degrees, Space.Self)`. Alternate the sign for diagonal pairs LF/RB and RF/LB. Whole-body banking/hover still applies to the drone root.
+
+Run **Tools > OVERGROWTH > Check Drone Rotors** to verify the updated import and read each pivot's local spin axis in `Temp/DroneRotorFix/unity-check.json`. The check rotates one propeller at a time in an isolated preview scene and confirms that the other rotors/body stay still. It also checks that the saved sandbox's model/driver references and scale are intact. All of these checks passed after reimport. Attach rotor animation through the shared movement system; no production motor or automatic spinning script is added by the model update.
+
 Before main-level integration, check drone radius/flight clearance, dynamic doors and the level's Ground/obstacle settings. The current NavGrid is a conservative ground map, not full 3D flight navigation.
 
 ## Validation
