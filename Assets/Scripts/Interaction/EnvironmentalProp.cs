@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
-public sealed class PhysicsProp : MonoBehaviour
+public sealed class EnvironmentalProp : MonoBehaviour
 {
     public bool canCarry = true;
     public string displayName = "prop";

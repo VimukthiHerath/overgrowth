@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody), typeof(HingeJoint))]
-public sealed class PhysicsDoor : MonoBehaviour
+public sealed class LabHingedDoor : MonoBehaviour
 {
     public float openAngle = 95f;
     public bool IsOpen { get; private set; }
