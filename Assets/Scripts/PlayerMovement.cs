@@ -39,8 +39,17 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        body.position = spawnPoint.position;
-        body.rotation = spawnPoint.rotation;
+        RespawnAt(spawnPoint);
+    }
+
+    public void RespawnAt(Transform spawn)
+    {
+        body.linearVelocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
+        body.position = spawn.position;
+        body.rotation = spawn.rotation;
+        transform.SetPositionAndRotation(spawn.position, spawn.rotation);
+        jumpRequested = false;
     }
 
     void FixedUpdate()
