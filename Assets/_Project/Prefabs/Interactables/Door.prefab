@@ -57,7 +57,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.80, y: 2.9, z: 0.16}
+  m_Size: {x: 1.8, y: 2.9, z: 0.16}
   m_Center: {x: 0, y: 1.5, z: 0}
 --- !u!54 &1368854667138744454
 Rigidbody:
@@ -96,7 +96,7 @@ HingeJoint:
   serializedVersion: 3
   m_ConnectedBody: {fileID: 0}
   m_ConnectedArticulationBody: {fileID: 0}
-  m_Anchor: {x: -0.90, y: 1.5, z: 0}
+  m_Anchor: {x: -0.9, y: 1.5, z: 0}
   m_Axis: {x: 0, y: 1, z: 0}
   m_AutoConfigureConnectedAnchor: 1
   m_ConnectedAnchor: {x: 0, y: 0, z: 0}
@@ -135,7 +135,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f97f7c53609a4caab8431fd2cc58a06f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LabHingedDoor
   openAngle: 95
 --- !u!1 &6785040255502001346
@@ -256,7 +256,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 1.5, z: 0}
-  m_LocalScale: {x: 1.80, y: 2.9, z: 0.12}
+  m_LocalScale: {x: 1.8, y: 2.9, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 721978811232480918}
@@ -294,7 +294,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: e715c7ddfa372b047b8551e3fed2e74f, type: 2}
+  - {fileID: 2100000, guid: d07b7878cb1ff9644b9304e4dbd24cb0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
