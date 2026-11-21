@@ -127,6 +127,19 @@ public sealed class PlayerCombat : MonoBehaviour
         respawnPending = true;
     }
 
+    // Ammo crates call this. Returns how many reserve rounds were actually added (0 = already full).
+    public int GrantAmmo(float fractionOfStartingReserve, int capMultiplier = 3)
+    {
+        int added = 0;
+        foreach (HitscanWeapon weapon in slots)
+        {
+            int before = weapon.Reserve;
+            weapon.AddReserve(Mathf.CeilToInt(weapon.startingReserve * fractionOfStartingReserve), weapon.startingReserve * capMultiplier);
+            added += weapon.Reserve - before;
+        }
+        return added;
+    }
+
     public void Respawn(Transform spawn)
     {
         respawnPending = false;

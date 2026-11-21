@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1368854667138744454}
   - component: {fileID: 7465238350029916180}
   - component: {fileID: 8830551230415200425}
+  - component: {fileID: 1887668830009519686}
   m_Layer: 0
   m_Name: Door
   m_TagString: Untagged
@@ -138,6 +139,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LabHingedDoor
   openAngle: 95
+--- !u!114 &1887668830009519686
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1423325816330204197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffffi
 --- !u!1 &6785040255502001346
 GameObject:
   m_ObjectHideFlags: 0

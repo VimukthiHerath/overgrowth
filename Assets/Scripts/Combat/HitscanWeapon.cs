@@ -52,6 +52,9 @@ public sealed class HitscanWeapon : MonoBehaviour
 
     public void CancelReload() => IsReloading = false;
 
+    // Used by ammo crates: adds reserve rounds up to a cap and never lowers an existing reserve.
+    public void AddReserve(int rounds, int cap) => Reserve = Mathf.Max(Reserve, Mathf.Min(Reserve + rounds, cap));
+
     public bool TrySpendShot(float now)
     {
         if (IsReloading || Ammo <= 0 || now < nextShotAt)
