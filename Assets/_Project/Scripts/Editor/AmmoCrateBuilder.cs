@@ -46,11 +46,6 @@ public static class AmmoCrateBuilder
         // solid body (model is 1.268 x 0.645 x 0.753, ground-level pivot)
         var body = root.AddComponent<BoxCollider>();
         body.center = new Vector3(0, 0.3225f, 0); body.size = new Vector3(1.27f, 0.645f, 0.75f);
-        var trig = new GameObject("PickupZone");
-        trig.transform.SetParent(root.transform, false);
-        var tc = trig.AddComponent<BoxCollider>();
-        tc.isTrigger = true; tc.center = new Vector3(0, 0.8f, 0); tc.size = new Vector3(2.6f, 1.6f, 2.2f);
-        var rb = trig.AddComponent<Rigidbody>(); rb.isKinematic = true;
         var ac = root.AddComponent<AmmoCrate>();
         Transform lid = null;
         foreach (var t in visual.GetComponentsInChildren<Transform>(true)) if (t.name == "Lid_Hinge") lid = t;
@@ -70,6 +65,15 @@ public static class AmmoCrateBuilder
         return g != null ? g.transform.position : (Vector3?)null;
     }
 
+    static bool Wall(Vector3 from, Vector3 dir, out Vector3 point)
+    {
+        point = default;
+        float best = 40f; bool found = false;
+        foreach (var h in Physics.RaycastAll(from, dir, 40f, ~0, QueryTriggerInteraction.Ignore))
+            if (Mathf.Abs(h.normal.y) < 0.3f && h.distance < best) { best = h.distance; point = h.point; found = true; }
+        return found;
+    }
+
     [MenuItem("Tools/Build Ammo Crates")]
     public static void Run()
     {
@@ -78,50 +82,80 @@ public static class AmmoCrateBuilder
         var old = GameObject.Find("AmmoCrates");
         if (old != null) Object.DestroyImmediate(old);
         var parent = new GameObject("AmmoCrates");
+        Physics.SyncTransforms();
+        var spawn = Marker("Markers/Spawns/PlayerSpawn").Value;
         (string name, string marker)[] anchors =
         {
             ("Ammo_Start", "Markers/Spawns/PlayerSpawn"),
             ("Ammo_Atrium", "Markers/PatrolPoints/PatrolPoint_04"),
-            ("Ammo_East", "Markers/PatrolPoints/PatrolPoint_05"),
+            ("Ammo_West", "Markers/PatrolPoints/PatrolPoint_02"),
             ("Ammo_Labs", "Markers/HideSpots/HideSpot_03"),
             ("Ammo_Lower", "Markers/Spawns/DogSpawn"),
             ("Ammo_Reactor", "Markers/Spawns/ReactorGoal"),
         };
+        const float halfLong = 0.634f, halfShort = 0.376f, gap = 0.1f;
         var sb = new StringBuilder();
         foreach (var a in anchors)
         {
             var mk = Marker(a.marker);
-            if (mk == null) { sb.AppendLine(a.name + ": marker not found (" + a.marker + ")"); continue; }
+            if (mk == null) { sb.AppendLine(a.name + ": marker not found"); continue; }
+            Vector3 o = mk.Value + Vector3.up * 0.6f;
+            var dirs = new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
+            var pts = new Vector3[4]; var hitOk = new bool[4];
+            for (int i = 0; i < 4; i++) hitOk[i] = Wall(o, dirs[i], out pts[i]);
+            // candidate corners: one x-wall + one z-wall, sorted by distance from the marker
+            var cands = new System.Collections.Generic.List<(int xi, int zi, float d)>();
+            for (int xi = 0; xi < 2; xi++)
+                for (int zi = 2; zi < 4; zi++)
+                    if (hitOk[xi] && hitOk[zi])
+                        cands.Add((xi, zi, Vector3.Distance(new Vector3(pts[xi].x, 0, pts[zi].z), new Vector3(o.x, 0, o.z))));
+            cands.Sort((p, q) => p.d.CompareTo(q.d));
             bool ok = false;
-            foreach (float radius in new[] { 2.5f, 3f, 3.5f, 4f })
+            foreach (var c in cands)
             {
-                for (int k = 0; k < 8 && !ok; k++)
-                {
-                    float ang = k * 45f * Mathf.Deg2Rad;
-                    Vector3 c = mk.Value + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * radius;
-                    if (!NavMesh.SamplePosition(c, out var hit, 0.6f, NavMesh.AllAreas)) continue;
-                    Vector3 pos = hit.position;
-                    if (Mathf.Abs(pos.x - c.x) > 0.3f || Mathf.Abs(pos.z - c.z) > 0.3f) continue;
-                    foreach (float yaw in new[] { 0f, 90f })
-                    {
-                        Physics.SyncTransforms();
-                        var center = pos + Vector3.up * 0.4f;
-                        var half = yaw == 90f ? new Vector3(0.55f, 0.3f, 0.8f) : new Vector3(0.8f, 0.3f, 0.55f);
-                        if (Physics.OverlapBox(center, half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore).Length > 0) continue;
-                        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-                        go.name = a.name; go.transform.SetParent(parent.transform, false);
-                        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
-                        sb.AppendLine(a.name + ": " + pos.ToString("F2") + " yaw " + yaw + " (anchor " + a.marker + ", r=" + radius + ")");
-                        ok = true; break;
-                    }
-                }
                 if (ok) break;
+                // two layouts: back against the z-wall (long side along X) or back against the x-wall (long side along Z)
+                for (int layout = 0; layout < 2 && !ok; layout++)
+                {
+                    Vector3 xDir = dirs[c.xi], zDir = dirs[c.zi];
+                    float xm = layout == 0 ? halfLong + gap : halfShort + gap;
+                    float zm = layout == 0 ? halfShort + gap : halfLong + gap;
+                    Vector3 pos = new Vector3(pts[c.xi].x - xDir.x * xm, mk.Value.y, pts[c.zi].z - zDir.z * zm);
+                    if (!NavMesh.SamplePosition(pos, out var hit, 0.7f, NavMesh.AllAreas)) continue;
+                    if (Mathf.Abs(hit.position.x - pos.x) > 0.3f || Mathf.Abs(hit.position.z - pos.z) > 0.3f) continue;
+                    pos.y = hit.position.y;
+                    // sit exactly on the floor under that spot
+                    foreach (var fh in Physics.RaycastAll(pos + Vector3.up * 0.5f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore))
+                        if (fh.normal.y > 0.9f) { pos.y = Mathf.Min(pos.y, fh.point.y); break; }
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                    go.name = a.name; go.transform.SetParent(parent.transform, false);
+                    go.transform.SetPositionAndRotation(pos, Quaternion.identity);
+                    // find the hinge side (rear) and turn it toward the wall the back sits against
+                    Transform hinge = null;
+                    foreach (var tr in go.GetComponentsInChildren<Transform>()) if (tr.name == "Lid_Hinge") hinge = tr;
+                    Vector3 rear = hinge.position - pos; rear.y = 0;
+                    Vector3 rearAxis = Mathf.Abs(rear.x) > Mathf.Abs(rear.z) ? new Vector3(Mathf.Sign(rear.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(rear.z));
+                    Vector3 backWall = layout == 0 ? zDir : xDir;
+                    float yaw = Vector3.SignedAngle(rearAxis, backWall, Vector3.up);
+                    // long side must run along the back wall; if the model's long side is on the other axis, swap
+                    go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+                    Physics.SyncTransforms();
+                    var bc = go.GetComponent<BoxCollider>();
+                    var box = bc.bounds;
+                    bool blocked = false;
+                    foreach (var h in Physics.OverlapBox(box.center, box.extents - Vector3.one * 0.02f, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                        if (h.transform.root != go.transform.root && !h.transform.IsChildOf(go.transform)) blocked = true;
+                    var path = new NavMeshPath();
+                    bool reachable = NavMesh.CalculatePath(spawn, hit.position + (-backWall * 0f), NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete;
+                    if (blocked || !reachable) { Object.DestroyImmediate(go); continue; }
+                    sb.AppendLine(a.name + ": " + pos.ToString("F2") + " yaw " + yaw.ToString("F0") + " layout " + layout + " (room of " + a.marker + ")");
+                    ok = true;
+                }
             }
-            if (!ok) sb.AppendLine(a.name + ": NO valid spot found near " + a.marker);
+            if (!ok) sb.AppendLine(a.name + ": NO valid corner found near " + a.marker);
         }
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        Debug.Log("AmmoCrateBuilder:\n" + sb);
-        File.WriteAllText(Path.Combine(Path.GetTempPath(), "ammo_report.txt"), sb.ToString());
+        Debug.Log("AmmoCrateBuilder: " + sb);
     }
 }
