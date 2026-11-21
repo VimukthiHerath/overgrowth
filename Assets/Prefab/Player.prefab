@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 3102621042871817862}
   - component: {fileID: 1235766597081567650}
   - component: {fileID: 7695626774350463742}
+  - component: {fileID: 5966617809148889289}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -146,7 +147,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 112
-  m_CollisionDetection: 0
+  m_CollisionDetection: 2
 --- !u!114 &3102621042871817862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -174,7 +175,7 @@ MonoBehaviour:
   m_ActionEvents: []
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
-  m_DefaultActionMap: 
+  m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
 --- !u!114 &1235766597081567650
@@ -211,6 +212,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerLook
   mouseSensitivity: 10
   cam: {fileID: 1654284824872935834}
+--- !u!114 &5966617809148889289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1283863852595518185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76849f96a8574f65a73d72ccd7c41b4f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerInteraction
+  viewCamera: {fileID: 5908633670892985043}
+  interactionDistance: 3
+  carryDistance: 2.5
+  throwSpeed: 10
 --- !u!1 &1349259945730593073
 GameObject:
   m_ObjectHideFlags: 0
