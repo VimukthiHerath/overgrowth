@@ -55,7 +55,14 @@ public sealed class PlayerInteraction : MonoBehaviour
         held.Body.useGravity = false;
         held.Body.linearDamping = 4f;
     }
-    public void OnAttack() { if (isActiveAndEnabled && held != null) Release(true); }
+    public bool TryThrowHeld()
+    {
+        if (!isActiveAndEnabled || held == null)
+            return false;
+
+        Release(true);
+        return true;
+    }
     void FixedUpdate()
     {
         bool teleported = Vector3.Distance(previousPlayerPosition, transform.position) > 3f;
@@ -119,7 +126,8 @@ public sealed class PlayerInteraction : MonoBehaviour
     void OnGUI()
     {
         if (viewCamera == null) return;
-        GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 12, 20, 25), "+");
+        if (!TryGetComponent<PlayerCombat>(out var combat) || !combat.isActiveAndEnabled)
+            GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 12, 20, 25), "+");
         if (!string.IsNullOrEmpty(prompt)) GUI.Box(new Rect(Screen.width / 2f - 280, Screen.height * 0.75f, 560, 32), prompt);
     }
 }
