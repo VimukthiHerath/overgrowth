@@ -126,6 +126,22 @@ public static class DogBrainChecks
         a = brain.Decide(At(5, 5, 15f, true));
         Check(a.Type == ActionType.Attack && brain.Mode == DogMode.Chase, "chases visible player");
 
+        // Biased restart lands near the last known player position, not near the dog.
+        g = Open(60, 60);
+        var biasCfg = new DogBrain.Settings { RestartBias = 1f, AnchorRange = 8f, SniffSeconds = 0f };
+        brain = MakeBrain(g, biasCfg);
+        bool allNear = true;
+        for (int i = 0; i < 20; i++)
+        {
+            Percept lost = At(50, 50, i * 2f);
+            lost.LastKnownPlayerPos = new Vector3(10.5f, 0f, 10.5f);
+            lost.TimeSinceSeen = 2f;
+            brain.Decide(lost);
+            a = brain.Decide(lost);
+            if (Mathf.Abs(a.Target.x - 10.5f) > 9f || Mathf.Abs(a.Target.z - 10.5f) > 9f) allNear = false;
+        }
+        Check(allNear, "biased restart lands near last known position");
+
         SimulateWaterCrossing(2, true);
         SimulateWaterCrossing(3, true);
 

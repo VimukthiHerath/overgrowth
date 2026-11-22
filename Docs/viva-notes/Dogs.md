@@ -14,9 +14,11 @@ Files: `ScentGrid.cs` (plain C# field), `ScentMap.cs` (Unity wrapper and heat-ma
 
 **Neighbourhood size and expansion.** The dog first checks the 8 neighbours (radius 1). If none is stronger than its own cell it widens one ring at a time up to radius 4, taking the strongest cell inside the ring. This jumps small gaps in the trail. Ties go to the nearer cell.
 
-**Local-maximum escape and random restart.** If no cell within radius 4 is stronger, the dog is at a local maximum: it sniffs for 1.5 s (a short pause lets the trail refresh if the player is near), then does a random restart to a random walkable cell within 12 m and resumes climbing. Restarts are counted. If the dog has been lost for 6 s it also barks once, published as an Alert sound on the SoundBus, so guards can react.
+**Local-maximum escape and random restart.** If no cell within radius 4 is stronger, the dog is at a local maximum: it sniffs for 1.5 s (a short pause lets the trail refresh if the player is near), then does a random restart to a random walkable cell within 12 m and resumes climbing. Restarts are biased: 70% of the time they land within 8 m of the player's last known position (if seen in the last 30 s), otherwise of where the trail ended, so a lost dog searches where the player probably went. The other 30% are uniformly random, which keeps the restart a true random restart. Restarts are counted. If the dog has been lost for 6 s it also barks once, published as an Alert sound on the SoundBus, so guards can react.
 
 **How water breaks the trail.** Flooded-tagged colliders wipe every cell under them to zero, hold them at zero for 4 s after the water is last seen, and reject deposits. Crossing water leaves a hole in the trail. The dog sees this as a local maximum at the water edge, widens its radius to try to jump the hole, and falls back to sniff and random restart if the far bank is out of range.
+
+**Close-range sense.** Inside 3 m (and within 2.2 m vertically) the dog notices the player from any direction, still needing a clear line, so it cannot be ignored when the player is right behind it. Beyond 3 m it needs the 160 degree sight cone.
 
 **Why hill climbing and not A\*.** A\* needs a known goal and a map of costs. The dog does not know where the player is, only the trail he left. Hill climbing needs only local information (the neighbours' scent), is cheap per think tick, and its failure modes (local maxima, plateaus) are real and give the expanding neighbourhood and random restart something to fix. Seeing the player switches to a direct chase through the NavMesh.
 
@@ -29,6 +31,8 @@ Brain is plain C#: no scene lookups. It gets a percept (the shared `Percept`) pl
 `Tools/Dogs - Run Brain Checks` verifies decay, no-stacking deposits, flooded cells, climbing, widening across a gap, sniff then restart, bark once, and chase on sight.
 
 ## Known limits
+
+- Scent is only laid on the dogs' own floor. If the player leaves it (labs upstairs) the trail ends at the stairs or door and the dog sniffs and restarts near there.
 
 - Dogs start awake. The lower-level wake trigger is not built yet.
 - Percept is not fully used: only position, sight and player data matter to the dog.

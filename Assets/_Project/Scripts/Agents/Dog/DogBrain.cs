@@ -18,6 +18,9 @@ public sealed class DogBrain : IAgentBrain
         public float RestartRange = 12f;      // metres: how far a random restart may land from the dog
         public float BarkAfterLostSeconds = 6f;
         public float MinScent = 0.02f;        // cells weaker than this are ignored
+        public float RestartBias = 0.7f;      // chance a restart lands near where the trail ended / player was last known
+        public float AnchorRange = 8f;        // how far from that anchor a biased restart may land
+        public float AnchorMaxAge = 30f;      // last-known position older than this is ignored
     }
 
     readonly ScentGrid grid;
@@ -29,6 +32,8 @@ public sealed class DogBrain : IAgentBrain
     float stuckSince = -1f;
     float lostSince = -1f;
     bool barked;
+    Vector2Int lastTrailCell;
+    bool hasTrail;
 
     // Counters for the debug panel and viva demo.
     public DogMode Mode { get; private set; } = DogMode.Sniff;
@@ -68,6 +73,8 @@ public sealed class DogBrain : IAgentBrain
 
             if (r > 1) { Widenings++; Mode = DogMode.Widen; } else Mode = DogMode.Follow;
             Radius = r;
+            lastTrailCell = new Vector2Int(bx, bz);
+            hasTrail = true;
             Reset();
             return new AgentAction
             {
@@ -92,7 +99,16 @@ public sealed class DogBrain : IAgentBrain
         Restarts++;
         Mode = DogMode.Restart;
         stuckSince = -1f;
-        Vector3 target = RandomWalkable(self, p.SelfPosition);
+        // Biased restart: usually search near the last known player position (if recent), else where the
+        // trail ended, otherwise anywhere near the dog. Still random, but not hopeless.
+        Vector3 target;
+        bool biased = rng.NextDouble() < cfg.RestartBias;
+        if (biased && p.TimeSinceSeen < cfg.AnchorMaxAge && p.LastKnownPlayerPos != Vector3.zero)
+            target = RandomWalkable(toCell(p.LastKnownPlayerPos), cfg.AnchorRange, p.SelfPosition);
+        else if (biased && hasTrail)
+            target = RandomWalkable(lastTrailCell, cfg.AnchorRange, p.SelfPosition);
+        else
+            target = RandomWalkable(self, cfg.RestartRange, p.SelfPosition);
         bool bark = !barked && p.TimeNow - lostSince >= cfg.BarkAfterLostSeconds;
         if (bark) barked = true;
         return new AgentAction { Type = ActionType.MoveTo, Target = target, Broadcast = bark, Reason = "random restart" };
@@ -105,14 +121,14 @@ public sealed class DogBrain : IAgentBrain
         barked = false;
     }
 
-    Vector3 RandomWalkable(Vector2Int self, Vector3 fallback)
+    Vector3 RandomWalkable(Vector2Int centre, float rangeMetres, Vector3 fallback)
     {
-        int range = Mathf.Max(1, Mathf.CeilToInt(cfg.RestartRange));
+        int range = Mathf.Max(1, Mathf.CeilToInt(rangeMetres));
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            int x = self.x + rng.Next(-range, range + 1);
-            int z = self.y + rng.Next(-range, range + 1);
-            if (grid.IsWalkable(x, z) && (x != self.x || z != self.y))
+            int x = centre.x + rng.Next(-range, range + 1);
+            int z = centre.y + rng.Next(-range, range + 1);
+            if (grid.IsWalkable(x, z))
                 return toWorld(new Vector2Int(x, z));
         }
         return fallback;

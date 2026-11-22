@@ -9,6 +9,8 @@ public class DogBody : MonoBehaviour
     [Header("Senses")]
     [SerializeField, Min(1f)] float sightRange = 14f;
     [SerializeField, Range(10f, 180f)] float sightHalfAngle = 80f;
+    [Tooltip("Inside this distance the dog notices the player from any direction (nose / hearing).")]
+    [SerializeField, Min(0f)] float closeSenseRange = 3f;
     [SerializeField, Min(0.05f)] float thinkInterval = 0.25f;
     [SerializeField] float eyeHeight = 0.6f;
 
@@ -148,7 +150,8 @@ public class DogBody : MonoBehaviour
         Vector3 target = player.position + Vector3.up * 1.0f;
         Vector3 to = target - eye;
         if (to.magnitude > sightRange) return false;
-        if (Vector3.Angle(transform.forward, to) > sightHalfAngle) return false;
+        bool closeBy = to.magnitude <= closeSenseRange && Mathf.Abs(to.y) < 2.2f;
+        if (!closeBy && Vector3.Angle(transform.forward, to) > sightHalfAngle) return false;
         if (Physics.Raycast(eye, to.normalized, out RaycastHit hit, to.magnitude, ~0, QueryTriggerInteraction.Ignore))
             return hit.transform.IsChildOf(player);
         return true;
