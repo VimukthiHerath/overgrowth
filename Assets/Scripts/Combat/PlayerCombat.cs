@@ -222,7 +222,8 @@ public sealed class PlayerCombat : MonoBehaviour
             Source = Team.Player
         });
 
-        int effects = 0;
+        RaycastHit? primaryImpact = null;
+        float closestToAim = float.PositiveInfinity;
         float spreadRadius = Mathf.Tan(active.spreadDegrees * Mathf.Deg2Rad) * Mathf.Lerp(1f, 0.55f, aimBlend);
         for (int i = 0; i < active.pellets; i++)
         {
@@ -240,11 +241,20 @@ public sealed class PlayerCombat : MonoBehaviour
                 continue;
 
             RaycastHit impact = closest.Value;
-            if (effects == 0 && impactSound != null)
-                AudioSource.PlayClipAtPoint(impactSound, impact.point, 0.45f);
-            if (effects++ < 3)
-                feedback.Impact(impact);
+            // A shotgun still damages per pellet, but shows one impact near the centre of the pattern.
+            if (spread.sqrMagnitude < closestToAim)
+            {
+                primaryImpact = impact;
+                closestToAim = spread.sqrMagnitude;
+            }
             impact.collider.GetComponentInParent<Health>()?.TakeDamage(active.damage, impact.point);
+        }
+
+        if (primaryImpact is RaycastHit visibleImpact && visibleImpact.collider != null)
+        {
+            if (impactSound != null)
+                AudioSource.PlayClipAtPoint(impactSound, visibleImpact.point, 0.45f);
+            feedback.Impact(visibleImpact);
         }
     }
 
