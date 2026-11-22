@@ -28,6 +28,36 @@ public static class DogBrainChecks
         PlayerPosition = new Vector3(20.5f, 0f, 20.5f)
     };
 
+
+    // Walks a player along a corridor with a flooded strip across it and lets the dog follow the trail.
+    static void SimulateWaterCrossing(int waterWidth, bool expectArrive)
+    {
+        var g = Open(40, 5);
+        for (int x = 15; x < 15 + waterWidth; x++)
+            for (int z = 0; z < 5; z++) g.SetFlooded(x, z, 1e9f);
+        var brain = MakeBrain(g);
+        int dogX = 2, dogZ = 2, playerX = 2;
+        const float dt = 0.25f;
+        float t = 0f;
+        for (int step = 0; step < 600; step++, t += dt)
+        {
+            if (playerX < 36 && step % 2 == 0) playerX++;
+            g.Deposit(playerX, 2, t);
+            g.Decay(dt, 8f, t);
+            AgentAction a = brain.Decide(At(dogX, dogZ, t));
+            if (a.Type == ActionType.MoveTo)
+            {
+                int tx = Mathf.FloorToInt(a.Target.x), tz = Mathf.FloorToInt(a.Target.z);
+                dogX += Mathf.Clamp(tx - dogX, -1, 1);
+                dogZ += Mathf.Clamp(tz - dogZ, -1, 1);
+            }
+            if (dogX >= 34) break;
+        }
+        bool arrived = dogX >= 34;
+        Debug.Log($"DogBrainChecks sim (water {waterWidth} wide): arrived={arrived} at {t:F1}s, widenings={brain.Widenings}, localMax={brain.LocalMaxHits}, restarts={brain.Restarts}");
+        Check(arrived == expectArrive, $"water crossing {waterWidth} wide arrival == {expectArrive}");
+    }
+
     [MenuItem("Tools/Dogs - Run Brain Checks")]
     public static void Run()
     {
@@ -95,6 +125,9 @@ public static class DogBrainChecks
         // Seeing the player overrides scent.
         a = brain.Decide(At(5, 5, 15f, true));
         Check(a.Type == ActionType.Attack && brain.Mode == DogMode.Chase, "chases visible player");
+
+        SimulateWaterCrossing(2, true);
+        SimulateWaterCrossing(3, true);
 
         if (failures == 0) Debug.Log("DogBrainChecks: all checks passed.");
     }

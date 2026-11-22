@@ -21,6 +21,11 @@ public class DogBody : MonoBehaviour
     [SerializeField, Min(0f)] float biteDamage = 10f;
     [SerializeField, Min(0.1f)] float biteCooldown = 1f;
 
+    [Header("Wake-up")]
+    [Tooltip("Dogs sleep in the kennel until the player reaches the lower level.")]
+    [SerializeField] bool startAsleep = true;
+    [SerializeField, Min(0.5f)] float wakeHeightAbove = 0.5f;
+
     [Header("Debug")]
     [SerializeField] bool showPanel = true;
 
@@ -35,6 +40,9 @@ public class DogBody : MonoBehaviour
     float lastSeenTime = -999f;
     Vector3 lastKnown;
     string lastReason = "";
+    bool asleep;
+
+    public bool IsAsleep => asleep;
 
     public DogBrain Brain => brain;
 
@@ -55,12 +63,19 @@ public class DogBody : MonoBehaviour
         }
 
         if (scent == null) { Debug.LogError("DogBody needs a ScentMap in the scene.", this); enabled = false; return; }
+        asleep = startAsleep;
         brain = new DogBrain(scent.Grid, scent.ToCell, scent.ToWorld, null, name.GetHashCode());
     }
 
     void Update()
     {
         if (brain == null || player == null) return;
+        if (asleep)
+        {
+            // The player's height relative to the kennel floor decides when the lower level wakes up.
+            if (player.position.y <= transform.position.y + wakeHeightAbove) asleep = false;
+            else { if (animator != null) { animator.SetBool("isWalking", false); animator.SetBool("isSniffing", false); } return; }
+        }
         if (Time.time >= nextThink)
         {
             nextThink = Time.time + thinkInterval;
@@ -154,7 +169,7 @@ public class DogBody : MonoBehaviour
         if (cam == null) return;
         Vector3 sp = cam.WorldToScreenPoint(transform.position + Vector3.up * 1.2f);
         if (sp.z <= 0f || sp.z > 25f) return;
-        string text = $"{brain.Mode}  r{brain.Radius}\nmax {brain.LocalMaxHits}  wide {brain.Widenings}  restart {brain.Restarts}\n{lastReason}";
+        string text = asleep ? "asleep" : $"{brain.Mode}  r{brain.Radius}\nmax {brain.LocalMaxHits}  wide {brain.Widenings}  restart {brain.Restarts}\n{lastReason}";
         GUI.Box(new Rect(sp.x - 90f, Screen.height - sp.y - 50f, 180f, 48f), text);
     }
 }
