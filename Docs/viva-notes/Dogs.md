@@ -2,11 +2,34 @@
 
 Agent: Robot Dogs (SE3062). Topic: local search (hill climbing on a fading scent trail).
 
-## Decisions to record as I make them
+Files: `ScentGrid.cs` (plain C# field), `ScentMap.cs` (Unity wrapper and heat-map), `DogBrain.cs` (plain C# decisions), `DogBody.cs` (senses, NavMeshAgent, animator, bite, bark), `Editor/DogBrainChecks.cs` (checks).
 
-- Why a grid for the scent map
-- Scent decay rate
-- Neighbourhood size and how it expands
-- Local-maximum escape and random restart
-- How water (Flooded cells) breaks the trail
-- Why hill climbing instead of A*
+## Decisions
+
+**Why a grid for the scent map.** Scent is a value per place, and hill climbing needs "which neighbour is stronger", which a grid gives in constant time. A 1 m cell matches the NavMesh width of the corridors. Only cells that sample onto the NavMesh are walkable, so scent never lands inside walls. A graph over waypoints would be coarser and make "neighbour" ambiguous.
+
+**Scent decay.** Exponential with a half-life of 8 s, so strength halves every 8 s and is cut to zero below 0.01. Old trail fades, which gives the gradient its direction: fresher cells are stronger, so climbing leads toward where the player is now. Deposits take the maximum, not a sum, so standing still does not build a hill that would trap the dog.
+
+**Laying scent.** The player writes 1.0 into their cell and 0.5 into the four neighbours every 0.25 s, so a diagonal or fast crossing leaves no gaps. Only when the player is on the dogs' floor (within 2.5 m of its height).
+
+**Neighbourhood size and expansion.** The dog first checks the 8 neighbours (radius 1). If none is stronger than its own cell it widens one ring at a time up to radius 4, taking the strongest cell inside the ring. This jumps small gaps in the trail. Ties go to the nearer cell.
+
+**Local-maximum escape and random restart.** If no cell within radius 4 is stronger, the dog is at a local maximum: it sniffs for 1.5 s (a short pause lets the trail refresh if the player is near), then does a random restart to a random walkable cell within 12 m and resumes climbing. Restarts are counted. If the dog has been lost for 6 s it also barks once, published as an Alert sound on the SoundBus, so guards can react.
+
+**How water breaks the trail.** Flooded-tagged colliders wipe every cell under them to zero, hold them at zero for 4 s after the water is last seen, and reject deposits. Crossing water leaves a hole in the trail. The dog sees this as a local maximum at the water edge, widens its radius to try to jump the hole, and falls back to sniff and random restart if the far bank is out of range.
+
+**Why hill climbing and not A\*.** A\* needs a known goal and a map of costs. The dog does not know where the player is, only the trail he left. Hill climbing needs only local information (the neighbours' scent), is cheap per think tick, and its failure modes (local maxima, plateaus) are real and give the expanding neighbourhood and random restart something to fix. Seeing the player switches to a direct chase through the NavMesh.
+
+## How it is split
+
+Brain is plain C#: no scene lookups. It gets a percept (the shared `Percept`) plus the scent grid and two cell/world converters, and returns an `AgentAction`. Body thinks about 4 times a second, builds the percept, executes the action with the NavMeshAgent, sets `isWalking` and `isSniffing`, and bites within 1.6 m (10 damage per second).
+
+## Checks
+
+`Tools/Dogs - Run Brain Checks` verifies decay, no-stacking deposits, flooded cells, climbing, widening across a gap, sniff then restart, bark once, and chase on sight.
+
+## Known limits
+
+- Dogs start awake. The lower-level wake trigger is not built yet.
+- Percept is not fully used: only position, sight and player data matter to the dog.
+- Water wipe is a horizontal bounds test per cell, so tilted water volumes are approximated.
