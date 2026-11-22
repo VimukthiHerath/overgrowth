@@ -1,0 +1,101 @@
+using UnityEditor;
+using UnityEngine;
+
+// Plain checks for the dog's scent grid and brain. Run from Tools/Dogs - Run Brain Checks.
+public static class DogBrainChecks
+{
+    static int failures;
+
+    static void Check(bool ok, string name)
+    {
+        if (!ok) { failures++; Debug.LogError("DogBrainChecks FAIL: " + name); }
+    }
+
+    static DogBrain MakeBrain(ScentGrid g, DogBrain.Settings s = null) =>
+        new DogBrain(g, v => new Vector2Int(Mathf.FloorToInt(v.x), Mathf.FloorToInt(v.z)),
+            c => new Vector3(c.x + 0.5f, 0f, c.y + 0.5f), s, 1);
+
+    static ScentGrid Open(int w, int d)
+    {
+        var g = new ScentGrid(w, d);
+        for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) g.SetWalkable(x, z, true);
+        return g;
+    }
+
+    static Percept At(int x, int z, float t, bool sees = false) => new Percept
+    {
+        SelfPosition = new Vector3(x + 0.5f, 0f, z + 0.5f), TimeNow = t, CanSeePlayer = sees,
+        PlayerPosition = new Vector3(20.5f, 0f, 20.5f)
+    };
+
+    [MenuItem("Tools/Dogs - Run Brain Checks")]
+    public static void Run()
+    {
+        failures = 0;
+
+        // Decay halves scent after one half-life.
+        var g = Open(10, 10);
+        g.Deposit(5, 5, 0f);
+        g.Decay(8f, 8f, 8f);
+        Check(Mathf.Abs(g.Get(5, 5) - 0.5f) < 0.01f, "decay halves in one half-life");
+
+        // Deposit is a max, not a sum.
+        g = Open(10, 10);
+        g.Deposit(5, 5, 0f); g.Deposit(5, 5, 0.1f);
+        Check(g.Get(5, 5) == 1f, "deposit does not stack");
+
+        // Flooded cell holds no scent and rejects new deposits until it dries.
+        g = Open(10, 10);
+        g.SetFlooded(5, 5, 4f);
+        g.Deposit(5, 5, 1f);
+        Check(g.Get(5, 5) == 0f, "flooded cell stays empty");
+        g.Deposit(5, 5, 5f);
+        Check(g.Get(5, 5) == 1f, "dry cell takes scent again");
+
+        // Hill climbing follows an increasing gradient.
+        g = Open(12, 3);
+        for (int x = 0; x < 12; x++) g.Deposit(x, 1, 0f, x / 12f + 0.05f, 0f);
+        var brain = MakeBrain(g);
+        AgentAction a = brain.Decide(At(3, 1, 0f));
+        Check(a.Type == ActionType.MoveTo && Mathf.FloorToInt(a.Target.x) == 4, "climbs toward stronger cell");
+        Check(brain.Mode == DogMode.Follow, "mode follow at radius 1");
+
+        // Gap in the trail: radius widens to jump it.
+        g = Open(12, 3);
+        for (int x = 0; x <= 3; x++) g.Deposit(x, 1, 0f, 0.3f, 0f);
+        for (int x = 6; x <= 9; x++) g.Deposit(x, 1, 0f, 0.8f, 0f);
+        brain = MakeBrain(g);
+        a = brain.Decide(At(3, 1, 0f));
+        Check(a.Type == ActionType.MoveTo && Mathf.FloorToInt(a.Target.x) >= 6 && brain.Radius >= 3, "widens across a gap");
+        Check(brain.Widenings == 1, "widening counted");
+
+        // Local maximum: sniff first, then random restart.
+        g = Open(30, 30);
+        g.Deposit(15, 15, 0f);
+        brain = MakeBrain(g);
+        a = brain.Decide(At(15, 15, 0f));
+        Check(a.Type == ActionType.Investigate && brain.Mode == DogMode.Sniff, "sniffs at local max");
+        a = brain.Decide(At(15, 15, 2f));
+        Check(a.Type == ActionType.MoveTo && brain.Mode == DogMode.Restart && brain.Restarts == 1, "random restart after sniff");
+        Check(brain.LocalMaxHits == 1, "local max counted once");
+
+        // Lost long enough: restart broadcasts a bark once.
+        g = Open(30, 30);
+        brain = MakeBrain(g);
+        brain.Decide(At(5, 5, 0f));
+        a = brain.Decide(At(5, 5, 2f));
+        Check(!a.Broadcast, "no bark yet");
+        brain.Decide(At(5, 5, 8f));              // sniffs again after the first restart
+        a = brain.Decide(At(5, 5, 10f));         // second restart, lost for 10 s
+        Check(a.Broadcast, "bark after lost too long");
+        brain.Decide(At(5, 5, 12f));
+        a = brain.Decide(At(5, 5, 14f));
+        Check(!a.Broadcast, "bark only once per loss");
+
+        // Seeing the player overrides scent.
+        a = brain.Decide(At(5, 5, 15f, true));
+        Check(a.Type == ActionType.Attack && brain.Mode == DogMode.Chase, "chases visible player");
+
+        if (failures == 0) Debug.Log("DogBrainChecks: all checks passed.");
+    }
+}
