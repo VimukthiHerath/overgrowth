@@ -9,6 +9,7 @@ public sealed class PlayerInteraction : MonoBehaviour
     [Min(1f)] public float carryDistance = 2.5f;
     public float throwSpeed = 10f;
     EnvironmentalProp held;
+    public bool IsCarrying => held != null;
     EnvironmentalProp targetProp;
     LabHingedDoor targetDoor;
     bool savedGravity;

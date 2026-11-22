@@ -24,16 +24,13 @@ sealed class ShotFeedback : IDisposable
         disc = MakeDisc();
     }
 
-    public void Flash(Vector3 position, AudioClip sound)
+    public void Flash(Vector3 position, Quaternion rotation)
     {
-        if (sound != null)
-            AudioSource.PlayClipAtPoint(sound, position);
-
         if (flash == null)
             return;
 
         var spark = new GameObject("Muzzle flash");
-        spark.transform.position = position;
+        spark.transform.SetPositionAndRotation(position, rotation);
         var light = spark.AddComponent<Light>();
         light.color = new Color(1f, 0.6f, 0.15f);
         light.range = 2f;
@@ -70,8 +67,8 @@ sealed class ShotFeedback : IDisposable
         var main = particles.main;
         main.loop = false;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.08f, 0.22f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(0.7f, 2.4f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.018f, 0.055f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.1f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.024f, 0.062f);
         main.gravityModifier = 0.4f;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         var emission = particles.emission;
@@ -80,10 +77,64 @@ sealed class ShotFeedback : IDisposable
         shape.shapeType = ParticleSystemShapeType.Cone;
         shape.radius = 0.01f;
         shape.angle = 45f;
+        var size = particles.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.08f));
         particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = dust;
         particles.Play();
         particles.Emit(8);
         Object.Destroy(burst, 0.3f);
+    }
+
+    public static void ThrowableBurst(Vector3 position, bool smoke)
+    {
+        var effect = new GameObject(smoke ? "Smoke cloud" : "Grenade impact");
+        effect.transform.position = position + Vector3.up * 0.12f;
+        var particles = effect.AddComponent<ParticleSystem>();
+        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = particles.main;
+        main.loop = false;
+        main.playOnAwake = false;
+        main.duration = smoke ? 4f : 0.35f;
+        main.startLifetime = smoke ? new ParticleSystem.MinMaxCurve(3f, 5f) : new ParticleSystem.MinMaxCurve(0.18f, 0.48f);
+        main.startSpeed = smoke ? new ParticleSystem.MinMaxCurve(0.15f, 0.65f) : new ParticleSystem.MinMaxCurve(2f, 6f);
+        main.startSize = smoke ? new ParticleSystem.MinMaxCurve(1.2f, 2.4f) : new ParticleSystem.MinMaxCurve(0.2f, 0.65f);
+        main.startColor = smoke ? new Color(0.57f, 0.60f, 0.62f, 0.62f) : new Color(1f, 0.55f, 0.15f);
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        var shape = particles.shape;
+        shape.shapeType = ParticleSystemShapeType.Hemisphere;
+        shape.rotation = new Vector3(-90f, 0f, 0f);
+        shape.radius = smoke ? 0.8f : 0.15f;
+        var emission = particles.emission;
+        emission.rateOverTime = smoke ? 18f : 0f;
+        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(smoke ? 24 : 30)) });
+        var size = particles.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.25f, 1f, 1f));
+
+        float duration = smoke ? 10f : 1f;
+        Shader shader = Shader.Find("Sprites/Default");
+        if (shader != null)
+        {
+            const int dimension = 32;
+            var texture = new Texture2D(dimension, dimension, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[dimension * dimension];
+            for (int y = 0; y < dimension; y++)
+                for (int x = 0; x < dimension; x++)
+                {
+                    Vector2 uv = new Vector2(x, y) * (2f / (dimension - 1)) - Vector2.one;
+                    pixels[y * dimension + x] = new Color(1f, 1f, 1f, Mathf.Pow(Mathf.Clamp01(1f - uv.magnitude), 1.5f));
+                }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            var material = new Material(shader) { mainTexture = texture };
+            particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            Object.Destroy(material, duration);
+            Object.Destroy(texture, duration);
+        }
+
+        particles.Play();
+        Object.Destroy(effect, duration);
     }
 
     GameObject CreateMark(string name, Material material, Transform parent)
