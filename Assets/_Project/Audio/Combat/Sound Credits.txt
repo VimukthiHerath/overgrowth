@@ -1,0 +1,27 @@
+OVERGROWTH combat audio credits
+
+ARShot, PistolShot, ShotgunShot and SniperShot
+Gunshot Sounds, submitted by Tabasco. Copyright (c) 2009 Vincent Sevedge.
+https://opengameart.org/content/gunshot-sounds
+https://creativecommons.org/licenses/by/3.0/
+The listing shows CC0. The archive includes a CC BY 3.0 notice, which this project follows.
+Single excerpts of sks.wav, cz.wav, shotty.wav and mosin.wav were trimmed, downmixed to mono, peak-adjusted and faded for gameplay.
+
+Reload
+clipload1.wav from Gun Reload Sound Effects by Brian MacIntosh (BMacZero), CC0 1.0.
+https://opengameart.org/content/gun-reload-sound-effects
+
+Impact and GrenadeBurst
+small_rock_impact.wav and dull_explosion.wav from Various Sound Effects by Julie Damsgaard (Spring Spring), CC0 1.0.
+https://opengameart.org/content/various-sound-effects-0
+
+SmokeBurst
+Marker #3 from Steam release sounds by Bart Kelsey (bart), CC0 1.0.
+https://opengameart.org/content/steam-release-sounds
+
+ThrowableLaunch
+swish-1.wav from Swishes Sound Pack by artisticdude, CC0 1.0.
+https://opengameart.org/content/swishes-sound-pack
+
+CC0 terms: https://creativecommons.org/publicdomain/zero/1.0/
+All source clips are used as edited gameplay effects.

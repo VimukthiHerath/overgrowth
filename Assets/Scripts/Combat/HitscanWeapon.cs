@@ -19,6 +19,7 @@ public sealed class HitscanWeapon : MonoBehaviour
     [Range(10f, 90f)] public float aimFieldOfView = 48f;
 
     [SerializeField] GameObject modelPrefab;
+    [SerializeField] float aimedModelHeight = -0.072f;
     [SerializeField] float muzzleOffset = 0.2f;
 
     public int Ammo { get; private set; }
@@ -95,7 +96,7 @@ public sealed class HitscanWeapon : MonoBehaviour
         float reloadDip = IsReloading
             ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(1f - (reloadEndsAt - now) / reloadSeconds))
             : 0f;
-        Vector3 aimPosition = new Vector3(0f, -0.072f, restPosition.z + 0.04f);
+        Vector3 aimPosition = new Vector3(0f, aimedModelHeight, restPosition.z + 0.04f);
         transform.localPosition = Vector3.Lerp(restPosition, aimPosition, aimBlend) +
             new Vector3(0f, -0.21f * reloadDip, -viewKick);
         transform.localRotation = restRotation * Quaternion.Euler(35f * reloadDip - viewKick * 45f, 0f, 0f);

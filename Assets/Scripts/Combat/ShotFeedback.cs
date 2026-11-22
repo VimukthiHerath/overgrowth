@@ -37,11 +37,7 @@ sealed class ShotFeedback : IDisposable
         light.intensity = 3f;
         var glow = CreateMark("Muzzle glow", flash, spark.transform);
         glow.transform.localScale = Vector3.one * 0.12f;
-        // Two perpendicular faces make the flash visible off-axis.
         glow.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        var side = CreateMark("Muzzle glow side", flash, spark.transform);
-        side.transform.localScale = glow.transform.localScale;
-        side.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
         Object.Destroy(spark, 0.045f);
     }
 
