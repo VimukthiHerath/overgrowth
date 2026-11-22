@@ -264,6 +264,14 @@ public sealed class PlayerCombat : MonoBehaviour
             weapon.AddReserve(Mathf.CeilToInt(weapon.startingReserve * fractionOfStartingReserve), weapon.startingReserve * capMultiplier);
             added += weapon.Reserve - before;
         }
+
+        // Grenades and smoke canisters: +2 each per crate, capped at 5.
+        int utilityRefill = Mathf.CeilToInt(2f * fractionOfStartingReserve);
+        int newGrenades = Mathf.Max(grenades, Mathf.Min(grenades + utilityRefill, 5));
+        int newSmoke = Mathf.Max(smokeCanisters, Mathf.Min(smokeCanisters + utilityRefill, 5));
+        added += (newGrenades - grenades) + (newSmoke - smokeCanisters);
+        grenades = newGrenades;
+        smokeCanisters = newSmoke;
         return added;
     }
 
