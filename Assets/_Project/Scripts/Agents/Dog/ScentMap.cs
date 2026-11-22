@@ -33,9 +33,11 @@ public sealed class ScentMap : MonoBehaviour
 
     Vector3 Origin => transform.position - new Vector3(width * cellSize * 0.5f, 0f, depth * cellSize * 0.5f);
 
+    // Awake, so the grid exists before any DogBody.Start asks for it.
+    void Awake() => Rebuild();
+
     void Start()
     {
-        Rebuild();
         var movement = FindFirstObjectByType<PlayerMovement>();
         if (movement != null) player = movement.transform;
     }
