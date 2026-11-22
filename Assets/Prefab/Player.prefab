@@ -704,7 +704,7 @@ Transform:
   m_GameObject: {fileID: 910030}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.24, y: -0.19, z: 0.61}
+  m_LocalPosition: {x: 0.27, y: -0.28, z: 0.71}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -784,7 +784,7 @@ MonoBehaviour:
   startingReserve: 24
   shotsPerSecond: 1.5
   spreadDegrees: 4.5
-  recoilDegrees: 3.4
+  recoilDegrees: 2.25
   reloadSeconds: 1.8
   damage: 11
   range: 32
@@ -792,6 +792,7 @@ MonoBehaviour:
   automatic: 0
   shotSound: {fileID: 8300000, guid: 96fc15265c394e20b40480b847a694d7, type: 3}
   aimFieldOfView: 47
+  aimedModelHeight: -0.115
   pellets: 8
   modelPrefab: {fileID: 919132149155446097, guid: 965fa12b56f51fd49919cd79f499b8d6, type: 3}
   muzzleOffset: 0.377
