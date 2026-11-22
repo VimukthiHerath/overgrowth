@@ -20,7 +20,7 @@ Files: `ScentGrid.cs` (plain C# field), `ScentMap.cs` (Unity wrapper and heat-ma
 
 **Close-range sense.** Inside 3 m (and within 2.2 m vertically) the dog notices the player from any direction, still needing a clear line, so it cannot be ignored when the player is right behind it. Beyond 3 m it needs the 160 degree sight cone.
 
-**Why hill climbing and not A\*.** A\* needs a known goal and a map of costs. The dog does not know where the player is, only the trail he left. Hill climbing needs only local information (the neighbours' scent), is cheap per think tick, and its failure modes (local maxima, plateaus) are real and give the expanding neighbourhood and random restart something to fix. Seeing the player switches to a direct chase through the NavMesh.
+**Why hill climbing and not A\*.** A\* needs a known goal and a map of costs. The dog does not know where the player is, only the trail the player left. Hill climbing needs only local information (the neighbours' scent), is cheap per think tick, and its failure modes (local maxima, plateaus) are real and give the expanding neighbourhood and random restart something to fix. Seeing the player switches to a direct chase through the NavMesh.
 
 ## How it is split
 
@@ -33,7 +33,6 @@ Brain is plain C#: no scene lookups. It gets a percept (the shared `Percept`) pl
 ## Known limits
 
 - Scent is only laid on the dogs' own floor. If the player leaves it (labs upstairs) the trail ends at the stairs or door and the dog sniffs and restarts near there.
-
-- Dogs start awake. The lower-level wake trigger is not built yet.
+- Dogs sleep until the player is within 0.5 m of the kennel floor height (halfway down the ramp), tuned by `wakeHeightAbove`.
 - Percept is not fully used: only position, sight and player data matter to the dog.
 - Water wipe is a horizontal bounds test per cell, so tilted water volumes are approximated.
