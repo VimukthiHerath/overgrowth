@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.AI;
 
 public enum GuardActionType { 
     Chase, 
@@ -30,13 +29,14 @@ public struct GuardPercept
     public float TimeSinceHeard;
 }
 
-[RequireComponent(typeof(NavMeshAgent))]
 public class GuardAI : MonoBehaviour
 {
     [Header("Movement Settings")]
     public float walkSpeed = 2f;
     public float runSpeed = 6f;
     public float turnSpeed = 120f;
+    [SerializeField] private NavGrid navGrid;
+    [SerializeField, Min(0.1f)] private float replanInterval = 0.5f;
 
     [Header("Perception Settings")]
     public Transform playerTransform;
@@ -49,8 +49,11 @@ public class GuardAI : MonoBehaviour
     public float patrolWaitTime = 3f;
 
     // Internal State
-    private NavMeshAgent agent;
     private readonly List<Transform> hideSpots = new List<Transform>();
+    private readonly List<Vector3> path = new List<Vector3>();
+    private int pathIndex;
+    private float replanTimer;
+    private Vector3 plannedTarget;
     private int patrolIndex = 0;
     private GuardAgentAction action;
     private readonly bool reachedTarget = false;
@@ -86,8 +89,11 @@ public class GuardAI : MonoBehaviour
 
     void Start()
     {
-        agent = GetComponent<NavMeshAgent>();
-        agent.updateRotation = false;
+        if (navGrid == null)
+            navGrid = FindFirstObjectByType<NavGrid>();
+
+        if (navGrid != null)
+            navGrid.Rebuild();
 
         animator = GetComponent<Animator>();
 
@@ -186,8 +192,6 @@ public class GuardAI : MonoBehaviour
                     timeSinceSeen = 0f;
                     lastKnownPlayerPos = playerTransform.position;
                     lastCheckedSpot = -1;
-
-                    agent.velocity = Vector3.zero;
 
                     return;
                 }
@@ -406,7 +410,6 @@ public class GuardAI : MonoBehaviour
 
     private void ExecuteAction(GuardAgentAction action)
     {
-
         if (isWaitingAtPatrol)
         {
             animator.SetBool(isWalking, false);
@@ -416,31 +419,19 @@ public class GuardAI : MonoBehaviour
             if (patrolWaitTimer <= 0f)
             {
                 isWaitingAtPatrol = false;
-                patrolIndex = (patrolIndex + 1) % patrolPoints.Count;
-                agent.isStopped = false;
+                if (patrolPoints.Count > 0)
+                    patrolIndex = (patrolIndex + 1) % patrolPoints.Count;
             }
+            return;
         }
 
-        agent.speed = Mathf.Lerp(walkSpeed, runSpeed, action.Urgency / 100f);
-        animator.SetBool(isWalking, agent.velocity.sqrMagnitude > 0.1f);
-        animator.SetBool(isRunning, action.Urgency > 50 && agent.speed>walkSpeed);
+        float speed = Mathf.Lerp(walkSpeed, runSpeed, action.Urgency / 100f);
 
-        bool shouldLookAround = !canSeePlayer && agent.velocity.sqrMagnitude < 0.1f;
-
-        animator.SetBool(isLookingAround, shouldLookAround);
-
-        agent.SetDestination(action.Target);
-
-        // Rotate towards movement (skip if we are stopped and waiting)
-        if (agent.velocity.sqrMagnitude > 0.1f || canSeePlayer)
+        replanTimer -= Time.deltaTime;
+        if (replanTimer <= 0f || Vector3.Distance(plannedTarget, action.Target) > ArriveDist)
         {
-            // Rotate towards the direction of movement, if canSeePlayer is true, rotate towards the player instead
-            Quaternion lookRotation = Quaternion.LookRotation(agent.velocity.normalized);
-            if (canSeePlayer)
-            {
-                lookRotation = Quaternion.LookRotation(playerTransform.position - transform.position);
-            }
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
+            ReplanAStar(action.Target);
+            replanTimer = replanInterval;
         }
 
         if (action.Type == GuardActionType.Attack)
@@ -448,15 +439,120 @@ public class GuardAI : MonoBehaviour
             animator.SetBool(isRunning, false);
             animator.SetBool(isWalking, false);
             animator.SetBool(isShooting, true);
+            animator.SetBool(isLookingAround, false);
+            FollowAStarPath(speed);
+
+            if (playerTransform != null)
+            {
+                Vector3 direction = playerTransform.position - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.01f)
+                {
+                    Quaternion lookRotation = Quaternion.LookRotation(direction);
+                    transform.rotation = Quaternion.RotateTowards(
+                        transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
+                }
+            }
             Debug.Log("Attacking the player!");
         }
         else
         {
             animator.SetBool(isShooting, false);
+            bool moving = FollowAStarPath(speed);
+            animator.SetBool(isWalking, moving);
+            animator.SetBool(isRunning, moving && action.Urgency > 50f);
+            animator.SetBool(isLookingAround, !canSeePlayer && !moving);
         }
 
         // Debug log to show the waiting status
         string stateInfo = isWaitingAtPatrol ? $" (Waiting: {patrolWaitTimer:F1}s)" : "";
         Debug.Log($"<color=cyan>[{gameObject.name}]</color> {action.Type}{stateInfo} | {action.Reason} | {reachedTarget}");
+    }
+
+    private void ReplanAStar(Vector3 destination)
+    {
+        plannedTarget = destination;
+        path.Clear();
+        pathIndex = 0;
+
+        if (navGrid == null)
+        {
+            path.Add(destination);
+            return;
+        }
+
+        if (!navGrid.IsBuilt)
+            navGrid.Rebuild();
+
+        Vector2Int startCell = NearestWalkableCell(navGrid.ToCell(transform.position));
+        Vector2Int goalCell = NearestWalkableCell(navGrid.ToCell(destination));
+
+        GridPathResult result = AStarPathfinder.FindPath(
+            navGrid.Width,
+            navGrid.Depth,
+            startCell,
+            goalCell,
+            navGrid.Walkable,
+            navGrid.CellSize);
+
+        if (result.Status != GridPathStatus.Found)
+        {
+            path.Add(destination);
+            return;
+        }
+
+        for (int i = 0; i < result.Cells.Length; i++)
+        {
+            Vector3 point = navGrid.ToWorld(result.Cells[i]);
+            point.y = transform.position.y;
+            path.Add(point);
+        }
+    }
+
+    private Vector2Int NearestWalkableCell(Vector2Int cell)
+    {
+        if (navGrid.InBounds(cell) && navGrid.Walkable(cell))
+            return cell;
+
+        for (int radius = 1; radius <= 10; radius++)
+        {
+            for (int z = -radius; z <= radius; z++)
+            for (int x = -radius; x <= radius; x++)
+            {
+                Vector2Int candidate = new Vector2Int(cell.x + x, cell.y + z);
+                if (navGrid.InBounds(candidate) && navGrid.Walkable(candidate))
+                    return candidate;
+            }
+        }
+
+        return cell;
+    }
+
+    private bool FollowAStarPath(float speed)
+    {
+        while (pathIndex < path.Count &&
+               Vector3.Distance(transform.position, path[pathIndex]) <= ArriveDist)
+        {
+            pathIndex++;
+        }
+
+        if (pathIndex >= path.Count)
+            return false;
+
+        Vector3 direction = path[pathIndex] - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude <= 0.01f)
+            return false;
+
+        transform.position += direction.normalized * speed * Time.deltaTime;
+
+        Quaternion lookRotation = Quaternion.LookRotation(direction.normalized);
+        transform.rotation = Quaternion.RotateTowards(
+            transform.rotation,
+            lookRotation,
+            turnSpeed * Time.deltaTime);
+
+        return true;
     }
 }
