@@ -10,6 +10,7 @@ public sealed class ThreatMap : MonoBehaviour
     [Tooltip("Use the player/camera transform during integration. The sandbox uses the orange reference capsule.")]
     [SerializeField] private Transform observer;
     [SerializeField] private Transform obstacleRoot;
+    [SerializeField] private Transform[] ignoredRoots = Array.Empty<Transform>();
     [SerializeField] private LayerMask obstacleMask = ~0;
     [SerializeField] private float eyeOffset = 0.7f;
     [SerializeField, Min(0)] private float droneHeight = 3.5f;
@@ -25,6 +26,13 @@ public sealed class ThreatMap : MonoBehaviour
     [NonSerialized] private Vector3 sampledPosition;
     [NonSerialized] private Quaternion sampledRotation;
     [NonSerialized] private bool dirty = true;
+    private Func<Vector3, Vector3> flightPointSampler;
+    public void SetFlightPointSampler(Func<Vector3, Vector3> sampler)
+    {
+        flightPointSampler = sampler;
+        dirty = true;
+    }
+
     public int Version { get; private set; }
     public int VisibleCount { get; private set; }
     public int ThreatCount { get; private set; }
@@ -40,6 +48,9 @@ public sealed class ThreatMap : MonoBehaviour
         obstacleRoot = obstacles;
         RefreshMap();
     }
+
+    public void SetIgnoredRoots(params Transform[] roots)
+    { ignoredRoots=roots??Array.Empty<Transform>(); dirty=true; }
 
     private void OnEnable() => dirty = true;
     private void OnValidate()
@@ -102,7 +113,9 @@ public sealed class ThreatMap : MonoBehaviour
         {
             var cell = new Vector2Int(x, z);
             if (!grid.Walkable(cell)) continue;
-            Vector3 delta = grid.ToWorld(cell) + Vector3.up * droneHeight - eyes;
+            Vector3 ground = grid.ToWorld(cell);
+            Vector3 flightPoint = flightPointSampler == null ? ground + Vector3.up * droneHeight : flightPointSampler(ground);
+            Vector3 delta = flightPoint - eyes;
             float distance = delta.magnitude;
             if (distance > range) continue;
             Vector3 direction = distance > 0.001f ? delta / distance : forward;
@@ -135,7 +148,11 @@ public sealed class ThreatMap : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Transform hit = candidates[i].transform;
-            if (hit == observer || hit.IsChildOf(observer)) continue;
+            if (hit == observer.root || hit.IsChildOf(observer.root)) continue;
+            bool ignored=false;
+            foreach(Transform root in ignoredRoots)
+                if(root!=null&&(hit==root||hit.IsChildOf(root))){ignored=true;break;}
+            if(ignored)continue;
             if (obstacleRoot == null || hit.IsChildOf(obstacleRoot)) return true;
         }
         return false;
