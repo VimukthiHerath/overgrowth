@@ -35,6 +35,8 @@ public class GuardAI : MonoBehaviour
     public float walkSpeed = 2f;
     public float runSpeed = 6f;
     public float turnSpeed = 120f;
+    [SerializeField, Min(0f)] private float walkStartDuration = 0.25f;
+    [SerializeField, Min(0.1f)] private float attackRange = 3f;
     [SerializeField] private NavGrid navGrid;
     [SerializeField, Min(0.1f)] private float replanInterval = 0.5f;
 
@@ -70,6 +72,8 @@ public class GuardAI : MonoBehaviour
     // Patrol Wait Logic Variables
     private float patrolWaitTimer = 0f;
     private bool isWaitingAtPatrol = false;
+    private bool wasMoving = false;
+    private float walkStartTimer = 0f;
 
     // Perception Data
     private bool canSeePlayer = false;
@@ -135,8 +139,8 @@ public class GuardAI : MonoBehaviour
         }
     }
 
-    void OnEnable() { SoundBus.OnSoundEmitted += ReceiveSound; }
-    void OnDisable() { SoundBus.OnSoundEmitted -= ReceiveSound; }
+    void OnEnable() { SoundBusWithPosition.OnSoundEmitted += ReceiveSound; }
+    void OnDisable() { SoundBusWithPosition.OnSoundEmitted -= ReceiveSound; }
 
     private void ReceiveSound(Vector3 pos, float loudness)
     {
@@ -414,6 +418,10 @@ public class GuardAI : MonoBehaviour
         {
             animator.SetBool(isWalking, false);
             animator.SetBool(isRunning, false);
+            animator.SetBool(isShooting, false);
+            animator.SetBool(isLookingAround, false);
+            wasMoving = false;
+            walkStartTimer = 0f;
             patrolWaitTimer -= Time.deltaTime;
 
             if (patrolWaitTimer <= 0f)
@@ -436,11 +444,32 @@ public class GuardAI : MonoBehaviour
 
         if (action.Type == GuardActionType.Attack)
         {
-            animator.SetBool(isRunning, false);
-            animator.SetBool(isWalking, false);
-            animator.SetBool(isShooting, true);
-            animator.SetBool(isLookingAround, false);
-            FollowAStarPath(speed);
+            float distanceToPlayer = playerTransform != null
+                ? Vector3.Distance(transform.position, playerTransform.position)
+                : 0f;
+            bool shouldMove = playerTransform != null && distanceToPlayer > attackRange;
+            bool moving = shouldMove && FollowAStarPath(speed);
+
+            if (moving)
+            {
+                if (!wasMoving)
+                    walkStartTimer = walkStartDuration;
+
+                walkStartTimer = Mathf.Max(0f, walkStartTimer - Time.deltaTime);
+                bool running = action.Urgency > 50f && walkStartTimer <= 0f;
+                animator.SetBool(isWalking, !running);
+                animator.SetBool(isRunning, running);
+                animator.SetBool(isShooting, false);
+                animator.SetBool(isLookingAround, false);
+            }
+            else
+            {
+                animator.SetBool(isRunning, false);
+                animator.SetBool(isWalking, false);
+                animator.SetBool(isShooting, true);
+                animator.SetBool(isLookingAround, false);
+                walkStartTimer = 0f;
+            }
 
             if (playerTransform != null)
             {
@@ -453,15 +482,24 @@ public class GuardAI : MonoBehaviour
                         transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
                 }
             }
+            wasMoving = moving;
             Debug.Log("Attacking the player!");
         }
         else
         {
             animator.SetBool(isShooting, false);
             bool moving = FollowAStarPath(speed);
-            animator.SetBool(isWalking, moving);
-            animator.SetBool(isRunning, moving && action.Urgency > 50f);
-            animator.SetBool(isLookingAround, !canSeePlayer && !moving);
+
+            if (moving && !wasMoving)
+                walkStartTimer = walkStartDuration;
+            else if (!moving)
+                walkStartTimer = 0f;
+
+            walkStartTimer = Mathf.Max(0f, walkStartTimer - (moving ? Time.deltaTime : 0f));
+            bool running = moving && action.Urgency > 50f && walkStartTimer <= 0f;
+            animator.SetBool(isWalking, moving && !running);
+            animator.SetBool(isRunning, running);
+            wasMoving = moving;
         }
 
         // Debug log to show the waiting status
