@@ -11,6 +11,10 @@ public static class AgentDroneTest
     static int frame;
     static DroneAgentPilot[] drones;
     static float startY;
+    static Health playerHealth;
+    static float lowestHealth;
+    static bool vignetteSeen;
+    static DamageVignette vignette;
     static readonly StringBuilder log = new StringBuilder();
 
     static void Pass(bool ok, string text) => log.AppendLine((ok ? "PASS  " : "FAIL  ") + text);
@@ -29,6 +33,11 @@ public static class AgentDroneTest
                 d.name + " has health, death behaviour and a health bar");
         }
         if (drones.Length == 0) { Finish(); return; }
+        var player = Object.FindAnyObjectByType<PlayerMovement>();
+        playerHealth = player != null ? player.GetComponent<Health>() : null;
+        vignette = player != null ? player.GetComponent<DamageVignette>() : null;
+        lowestHealth = playerHealth != null ? playerHealth.Current : 100f;
+        foreach (var d in drones) Pass(d.GetComponent<DroneGunfire>() != null, d.name + " has a weapon");
         Time.captureDeltaTime = FrameTime;
         EditorApplication.isPaused = true;
         frame = 0;
@@ -41,12 +50,20 @@ public static class AgentDroneTest
         if (!running) return;
         if (!Application.isPlaying) { Finish(); return; }
         frame++;
-        if (frame == 150) // 5 s of patrol
+        if (playerHealth != null)
         {
+            lowestHealth = Mathf.Min(lowestHealth, playerHealth.Current);
+            if (vignette != null && vignette.LastAlpha > 0.1f) vignetteSeen = true;
+        }
+        if (frame == 450) // 15 s with the player standing at the start, inside the entrance drone's sector
+        {
+            Pass(playerHealth != null && lowestHealth < playerHealth.Maximum, $"a drone shoots the player when it tracks them (lowest health {lowestHealth:F0})");
+            Pass(vignetteSeen, "screen turns red when a drone hits the player");
+            // Then destroy a drone and see what it does.
             startY = drones[0].transform.position.y;
             drones[0].GetComponent<Health>().TakeDamage(1000f, drones[0].transform.position);
         }
-        if (frame == 300) // 5 s later
+        if (frame == 600) // 5 s later
         {
             var death = drones[0].GetComponent<AgentDeath>();
             Pass(death.IsDead, "destroyed drone ran its death behaviour");

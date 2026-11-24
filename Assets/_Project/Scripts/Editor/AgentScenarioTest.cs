@@ -31,7 +31,13 @@ public static class AgentScenarioTest
     static Vector3 guard1StartPos;
     static bool guardWalked, guardShot, vignetteSeen, guardFiredAtPlayer;
     static float playerMinHealth;
-    static bool dogWoke, dogChased, dogBitPlayer;
+    static bool dogWoke, dogChased, dogBitPlayer, barkSeenInLog;
+    static Vector3 barkFrom;
+    static float guardBarkStart;
+    static void WatchLog(string text, string stack, LogType type)
+    {
+        if (text.Contains("[Guard_1]") && text.Contains("Investigate")) barkSeenInLog = true;
+    }
     static float dogMinDistance;
 
     static void Pass(bool ok, string text) => log.AppendLine((ok ? "PASS  " : "FAIL  ") + text);
@@ -66,6 +72,7 @@ public static class AgentScenarioTest
 
         Pass(g1Anim != null && g1Anim.runtimeAnimatorController != null, "guard has an animation controller");
         Pass(dog1Body.IsAsleep && dog2Body.IsAsleep, "dogs start asleep");
+        Pass(dog1.GetComponent<AgentHitFeedback>() != null && guard1.GetComponent<AgentHitFeedback>() != null, "dog and guard have hit sounds and a hit flash");
 
         guard1StartPos = guard1.transform.position;
         playerMinHealth = playerHealth.Maximum;
@@ -87,6 +94,33 @@ public static class AgentScenarioTest
                     Pass(guard1MaxMoved > 2f, $"guard 1 patrols (moved up to {guard1MaxMoved:F1} m from its start)");
                     Pass(guardWalked, "guard walking animation switched on while moving");
                     Pass(dog1Body.IsAsleep, "dogs stay asleep while the player is on the ground floor");
+                }
+            },
+            new Phase
+            {
+                Name = "guard hears a dog bark", Seconds = 6f,
+                OnStart = () =>
+                {
+                    Teleport(player, new Vector3(25f, 0.3f, 3f));
+                    barkSeenInLog = false;
+                    Application.logMessageReceived += WatchLog;
+                    // The loudest-possible alert from a patrol point other than the one the guard is standing at.
+                    Vector3 spot = guard1.transform.position;
+                    float best = 0f;
+                    foreach (Transform t in GameObject.Find("Markers/PatrolPoints").transform)
+                    {
+                        float d = Vector3.Distance(t.position, guard1.transform.position);
+                        if (d > best && d < 22f) { best = d; spot = t.position; }
+                    }
+                    barkFrom = spot;
+                    guardBarkStart = Vector3.Distance(guard1.transform.position, spot);
+                    SoundBus.Publish(new SoundEvent { Position = spot, Loudness = 0.8f, Time = Time.time, Kind = SoundKind.Alert, Source = Team.Security });
+                },
+                OnEnd = () =>
+                {
+                    Application.logMessageReceived -= WatchLog;
+                    Pass(barkSeenInLog, "guard switches to investigating when a dog's bark reaches it");
+                    Note($"sound was {guardBarkStart:F1} m away at {barkFrom}");
                 }
             },
             new Phase
@@ -183,6 +217,50 @@ public static class AgentScenarioTest
         running = true;
         StartPhase();
         EditorApplication.update += Tick;
+    }
+
+    // Instant check: can the player's weapon actually hit each agent? Uses the same ray logic as PlayerCombat.Fire
+    // (RaycastAll from the camera, ignore the player, nearest hit, then GetComponentInParent<Health>).
+    [MenuItem("Tools/Agents - Shootability Check (Play Mode)")]
+    public static void ShootabilityCheck()
+    {
+        if (!Application.isPlaying) { Debug.LogWarning("Enter Play mode first."); return; }
+        var sb = new StringBuilder("ShootabilityCheck\n");
+        var player = UnityEngine.Object.FindAnyObjectByType<PlayerMovement>();
+        var cam = player.GetComponentInChildren<Camera>();
+
+        var weapons = player.GetComponentsInChildren<HitscanWeapon>(true);
+        var targets = new List<(string name, Health health, float maxHealth)>();
+        foreach (var h in UnityEngine.Object.FindObjectsByType<Health>(FindObjectsInactive.Exclude))
+            if (h.GetComponent<PlayerMovement>() == null) targets.Add((h.name, h, h.Maximum));
+
+        foreach (var t in targets)
+        {
+            var col = t.health.GetComponentInChildren<Collider>();
+            if (col == null) { sb.AppendLine($"FAIL  {t.name}: no collider, cannot be shot"); continue; }
+            Vector3 aim = col.bounds.center;
+            bool landed = false;
+            string hitName = "nothing";
+            // Try from four sides: an agent standing beside a wall can only be hit from some directions.
+            foreach (Vector3 side in new[] { Vector3.back, Vector3.forward, Vector3.left, Vector3.right })
+            {
+                Vector3 from = aim + side * 5f;
+                RaycastHit? closest = null;
+                foreach (RaycastHit hit in Physics.RaycastAll(from, (aim - from).normalized, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (!hit.collider.transform.IsChildOf(player.transform) && (!closest.HasValue || hit.distance < closest.Value.distance))
+                        closest = hit;
+                if (!closest.HasValue) continue;
+                hitName = closest.Value.collider.name;
+                if (closest.Value.collider.GetComponentInParent<Health>() == t.health) { landed = true; break; }
+            }
+            sb.AppendLine($"{(landed ? "PASS" : "WARN")}  {t.name}: a ray from 5 m {(landed ? "lands on it" : "never reached it, last hit " + hitName)}");
+        }
+        foreach (var w in weapons)
+        {
+            float perShot = w.damage * w.pellets;
+            sb.AppendLine($"      {w.displayName}: {perShot:F0} damage per shot -> guard {Mathf.CeilToInt(100f / perShot)} shots, dog {Mathf.CeilToInt(60f / perShot)} shots, drone {Mathf.CeilToInt(40f / perShot)} shots");
+        }
+        Debug.Log(sb.ToString());
     }
 
     static void Teleport(PlayerMovement player, Vector3 position)

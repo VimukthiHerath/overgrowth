@@ -45,6 +45,7 @@ public sealed class DamageVignette : MonoBehaviour
 
     void OnDamaged(float damage, Vector3 from)
     {
+        AgentHitFeedback.PlayPlayerHurt(transform.position);
         // A 10 point bite gives a clear flash; a big hit saturates it.
         flash = Mathf.Clamp01(flash + 0.35f + damage / Mathf.Max(1f, health.Maximum) * 2f);
     }
