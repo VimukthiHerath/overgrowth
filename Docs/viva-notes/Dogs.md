@@ -20,6 +20,8 @@ Files: `ScentGrid.cs` (plain C# field), `ScentMap.cs` (Unity wrapper and heat-ma
 
 **Close-range sense.** Inside 3 m (and within 2.2 m vertically) the dog notices the player from any direction, still needing a clear line, so it cannot be ignored when the player is right behind it. Beyond 3 m it needs the 160 degree sight cone.
 
+**Committing to a jump (a bug the simulation found).** A widening jump targets a cell on the far side of a gap. Without commitment, the first step landed on wiped scent, the plain climb then saw stronger scent behind the dog and walked back, and the dog dithered at the water edge (89 widenings, 55 s to cross 3 cells). Now a widening sets a jump target and the dog keeps going to it until it arrives or a timer (1 s plus 1 s per cell of radius) runs out. The simulation now crosses in 15.5 s with 1 widening, and a regression check fails if the dog dithers again. Good viva story: the counters exposed the bug, and a commitment (as in the usual local-search literature on plateaus) fixed it.
+
 **Why hill climbing and not A\*.** A\* needs a known goal and a map of costs. The dog does not know where the player is, only the trail the player left. Hill climbing needs only local information (the neighbours' scent), is cheap per think tick, and its failure modes (local maxima, plateaus) are real and give the expanding neighbourhood and random restart something to fix. Seeing the player switches to a direct chase through the NavMesh.
 
 ## How it is split

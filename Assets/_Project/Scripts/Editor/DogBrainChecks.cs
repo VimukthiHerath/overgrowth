@@ -39,23 +39,31 @@ public static class DogBrainChecks
         int dogX = 2, dogZ = 2, playerX = 2;
         const float dt = 0.25f;
         float t = 0f;
+        int reversals = 0, lastDirection = 0;
         for (int step = 0; step < 600; step++, t += dt)
         {
             if (playerX < 36 && step % 2 == 0) playerX++;
             g.Deposit(playerX, 2, t);
             g.Decay(dt, 8f, t);
+            int widenBefore = brain.Widenings;
             AgentAction a = brain.Decide(At(dogX, dogZ, t));
             if (a.Type == ActionType.MoveTo)
             {
                 int tx = Mathf.FloorToInt(a.Target.x), tz = Mathf.FloorToInt(a.Target.z);
-                dogX += Mathf.Clamp(tx - dogX, -1, 1);
+                int stepX = Mathf.Clamp(tx - dogX, -1, 1);
+                if (stepX != 0 && lastDirection != 0 && stepX != lastDirection) reversals++;
+                if (stepX != 0) lastDirection = stepX;
+                dogX += stepX;
                 dogZ += Mathf.Clamp(tz - dogZ, -1, 1);
             }
             if (dogX >= 34) break;
         }
         bool arrived = dogX >= 34;
-        Debug.Log($"DogBrainChecks sim (water {waterWidth} wide): arrived={arrived} at {t:F1}s, widenings={brain.Widenings}, localMax={brain.LocalMaxHits}, restarts={brain.Restarts}");
+        Debug.Log($"DogBrainChecks sim (water {waterWidth} wide): arrived={arrived} at {t:F1}s, widenings={brain.Widenings}, localMax={brain.LocalMaxHits}, restarts={brain.Restarts}, turned back {reversals}x");
         Check(arrived == expectArrive, $"water crossing {waterWidth} wide arrival == {expectArrive}");
+        // Regression: the dog used to step into the water, climb back out, and repeat for half a minute.
+        Check(!expectArrive || t < 30f, $"water {waterWidth} wide is crossed without dithering (arrived at {t:F1} s)");
+        Check(reversals <= 4, $"water {waterWidth} wide: dog turned back {reversals} times (limit 4)");
     }
 
     [MenuItem("Tools/Dogs - Run Brain Checks")]
