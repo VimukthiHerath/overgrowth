@@ -63,10 +63,15 @@ public sealed class DroneGunfire : MonoBehaviour
               !hit.transform.IsChildOf(player));
 
         if (!clear) { trackingSince = -1f; return; }
-        if (trackingSince < 0f) trackingSince = Time.time;
+        if (trackingSince < 0f)
+        {
+            trackingSince = Time.time;
+            GameAudio.PlayAt("lockOn", muzzle, 0.9f, 26f);   // the warning beep before it fires
+        }
         if (Time.time - trackingSince < lockOnSeconds || Time.time < nextShot) return;
 
         nextShot = Time.time + secondsBetweenShots;
+        GameAudio.PlayAt("zap", muzzle, 1f, 40f);
         bool hitPlayer = Random.value <= hitChance;
         SoundBus.Publish(new SoundEvent
         {

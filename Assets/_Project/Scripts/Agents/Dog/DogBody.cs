@@ -48,6 +48,8 @@ public class DogBody : MonoBehaviour
     float shotUntil = -1f;
 
     public bool IsAsleep => asleep;
+    public float LastBiteTime { get; private set; }   // read by the sound system
+    public float LastBarkTime { get; private set; }
 
     public DogBrain Brain => brain;
 
@@ -201,6 +203,7 @@ public class DogBody : MonoBehaviour
 
         if (action.Broadcast)
         {
+            LastBarkTime = Time.time;
             // Lost the trail for a while: bark so guards know something is out there.
             SoundBus.Publish(new SoundEvent
             {
@@ -231,6 +234,7 @@ public class DogBody : MonoBehaviour
         if (playerHealth == null || !playerHealth.IsAlive || Time.time < nextBite) return;
         if ((player.position - transform.position).magnitude > biteRange) return;
         nextBite = Time.time + biteCooldown;
+        LastBiteTime = Time.time;
         playerHealth.TakeDamage(biteDamage, player.position);
     }
 
