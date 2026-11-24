@@ -167,7 +167,15 @@ namespace Overgrowth.Medic
             if (!CanNavigate || !NavMesh.SamplePosition(position, out var hit, 2f, navigation.areaMask)) return false;
             // Do not mistake a different storey or a distant island for the target's location.
             if (Mathf.Abs(hit.position.y - position.y) > 1.5f) return false;
-            if (!navigation.CalculatePath(hit.position, scratch) || scratch.status != NavMeshPathStatus.PathComplete) return false;
+            if (scratch == null) scratch = new NavMeshPath();
+            bool found;
+            try { found = navigation.CalculatePath(hit.position, scratch); }
+            catch (System.NullReferenceException)
+            {
+                // Unity occasionally throws from inside the agent's own CalculatePath; fall back to the static query.
+                found = NavMesh.CalculatePath(navigation.nextPosition, hit.position, navigation.areaMask, scratch);
+            }
+            if (!found || scratch.status != NavMeshPathStatus.PathComplete) return false;
             length = PathLength(scratch);
             destination = hit.position;
             return true;

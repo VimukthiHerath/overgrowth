@@ -20,6 +20,7 @@ public static class AgentFeedbackBootstrap
         foreach (DroneAgentPilot drone in Object.FindObjectsByType<DroneAgentPilot>(FindObjectsInactive.Include))
         {
             GameObject go = drone.gameObject;
+            drone.SetFlightTuning(4f, 5f);   // the player walks at 5 m/s: a drone must not be able to swoop in on top of them
             if (go.GetComponent<Health>() != null) continue;
 
             go.AddComponent<Health>().Configure(60f);   // fragile, but not one shot from a pistol

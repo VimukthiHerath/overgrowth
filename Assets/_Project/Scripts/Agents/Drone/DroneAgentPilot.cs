@@ -57,6 +57,13 @@ public sealed class DroneAgentPilot : MonoBehaviour
     }
 
     public bool Tracking { get; private set; }
+    // Gameplay tuning applied after setup: slower than the player's walk, and a little farther away when it shadows you.
+    public void SetFlightTuning(float metresPerSecond, float watchDistance)
+    {
+        speed = metresPerSecond;
+        settings.WatchDistance = watchDistance;
+    }
+
     public void AssignSector(NavGrid navigation, ThreatMap visibility, float watchDistance)
     {
         sector = navigation;

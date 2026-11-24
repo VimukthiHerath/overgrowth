@@ -64,8 +64,9 @@ public static class AgentAnimationCheck
         foreach (var d in UnityEngine.Object.FindObjectsByType<DroneAgentPilot>(FindObjectsInactive.Include))
             if (d.gameObject.activeInHierarchy) { drone = d; break; }
 
-        var spot = GameObject.Find("Markers/HideSpots/HideSpot_01");
-        farAway = (spot != null ? spot.transform.position : new Vector3(14f, 4.6f, 48f)) + Vector3.up * 0.3f;
+        // A spot the medic can actually walk to, far from the dogs (the lab rooms are behind closed doors).
+        var spot = GameObject.Find("Markers/PatrolPoints/PatrolPoint_05");
+        farAway = (spot != null ? spot.transform.position : new Vector3(32.5f, 0.1f, 12f)) + Vector3.up * 0.3f;
 
         Pass(AnimatorOf(guard) != null && AnimatorOf(guard).runtimeAnimatorController != null, "guard has an animator controller");
         Pass(AnimatorOf(dog1) != null && AnimatorOf(dog1).runtimeAnimatorController != null, "dog has an animator controller");
@@ -104,6 +105,11 @@ public static class AgentAnimationCheck
             Pass(Saw("dog1", "DogSleep"), "dogs lie in the sleep animation while the player is far away");
             Pass(Saw("guard", "GuardWalkingAnim"), "guard plays its walking animation on patrol");
             Pass(Saw("medic", "Walking") || Saw("medic", "Running"), "medic walks or runs to follow the player");
+            if (medic != null)
+            {
+                var nav = medic.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                log.AppendLine($"      medic at {medic.transform.position:F1}, player at {player.transform.position:F1}, action {medic.CurrentAction}, status '{medic.NavigationStatus}', agent enabled {nav.enabled} onNavMesh {nav.isOnNavMesh} velocity {nav.velocity:F2} followTarget {(medic.followTarget != null ? medic.followTarget.name : "none")} playerSupport {medic.playerSupport} medicEnabled {medic.enabled}");
+            }
             Pass(!Saw("dog1", "DogWakeAnim"), "dogs do not wake while the player is upstairs");
 
             // Phase 2: wake the dogs.
