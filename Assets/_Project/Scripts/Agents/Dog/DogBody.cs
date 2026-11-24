@@ -43,6 +43,7 @@ public class DogBody : MonoBehaviour
     Vector3 lastKnown;
     string lastReason = "";
     bool asleep;
+    bool hasRunParam, hasSleepParam;
     Health ownHealth;
     float shotUntil = -1f;
 
@@ -54,6 +55,12 @@ public class DogBody : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponentInChildren<Animator>();
+        if (animator != null)
+            foreach (AnimatorControllerParameter p in animator.parameters)
+            {
+                if (p.name == "isRunning") hasRunParam = true;
+                if (p.name == "isSleeping") hasSleepParam = true;
+            }
         ownHealth = GetComponent<Health>();
         // The brain hands over a new nearby target every think tick; braking to a stop before each hop would make the
         // dog crawl, so let it run through them.
@@ -109,7 +116,17 @@ public class DogBody : MonoBehaviour
         {
             // The player's height relative to the kennel floor decides when the lower level wakes up.
             if (player.position.y <= transform.position.y + wakeHeightAbove) asleep = false;
-            else { if (animator != null) { animator.SetBool("isWalking", false); animator.SetBool("isSniffing", false); } return; }
+            else
+            {
+                if (animator != null)
+                {
+                    animator.SetBool("isWalking", false);
+                    animator.SetBool("isSniffing", false);
+                    if (hasRunParam) animator.SetBool("isRunning", false);
+                    if (hasSleepParam) animator.SetBool("isSleeping", true);   // lying down, powered off
+                }
+                return;
+            }
         }
         if (Time.time >= nextThink)
         {
@@ -122,6 +139,8 @@ public class DogBody : MonoBehaviour
         {
             animator.SetBool("isWalking", moving);
             animator.SetBool("isSniffing", brain.Mode == DogMode.Sniff && !moving);
+            if (hasRunParam) animator.SetBool("isRunning", moving && agent.speed >= chaseSpeed - 0.1f);   // chasing = running
+            if (hasSleepParam) animator.SetBool("isSleeping", false);                                     // awake: plays the wake-up
         }
 
         TryBite();

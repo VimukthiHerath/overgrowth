@@ -325,7 +325,11 @@ public static class AgentScenarioTest
                     Pass(collidersOff, "a dead dog no longer blocks the player (colliders off)");
                     Pass(!dog1.GetComponent<DogBody>().enabled, "a dead dog's AI is switched off");
                     Pass(!guard1.GetComponent<GuardAI>().enabled, "a dead guard's AI is switched off");
-                    Pass(Mathf.Abs(Vector3.Angle(dog1.transform.up, Vector3.up)) > 45f, "a dead dog has fallen over");
+                    // The dog now has a real dying animation, so it plays that instead of the tip-over fallback.
+                    var dogAnimator = dog1.GetComponentInChildren<Animator>();
+                    bool dyingClip = dogAnimator != null && dogAnimator.GetCurrentAnimatorStateInfo(0).IsName("DogDying");
+                    bool toppled = Mathf.Abs(Vector3.Angle(dog1.transform.up, Vector3.up)) > 45f;
+                    Pass(dyingClip || toppled, "a dead dog plays its dying animation (or falls over if it has none)");
                 }
             }
         };
