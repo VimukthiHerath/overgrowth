@@ -7,10 +7,51 @@ using UnityEngine.SceneManagement;
 // Places two guards on the ground floor of Greybox with a navigation grid and patrol routes from the markers.
 public static class GuardSetup
 {
+    const string AgentPrefabPath = "Assets/_Project/Prefabs/GuardAgent.prefab";
+
+    // Neither existing guard prefab is complete: Assets/Prefab/Guard has GuardAI but no animation controller,
+    // Assets/_Project/Prefabs/Guard has the controller but no GuardAI. Combine them into a new prefab and leave both alone.
+    static GameObject BuildGuardAgentPrefab()
+    {
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Guard.prefab");
+        if (model == null) return null;
+        var wrapper = (GameObject)PrefabUtility.InstantiatePrefab(model);
+        PrefabUtility.UnpackPrefabInstance(wrapper, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        // The source prefab is a wrapper object whose real model sits in a child with a large local offset.
+        // Use that child as the root so the Animator, collider and GuardAI all live on the same object.
+        Transform child = wrapper.transform.Find("Guard");
+        GameObject root = child != null ? child.gameObject : wrapper;
+        if (child != null) { child.SetParent(null); Object.DestroyImmediate(wrapper); }
+        root.name = "GuardAgent";
+        root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+        // The guard moves itself over the NavGrid, so the old NavMeshAgent and dynamic physics body must not fight it.
+        var nav = root.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (nav != null) Object.DestroyImmediate(nav);
+        var body = root.GetComponent<Rigidbody>();
+        if (body != null) { body.isKinematic = true; body.useGravity = false; }
+        if (root.GetComponent<GuardAI>() == null) root.AddComponent<GuardAI>();
+
+        var health = root.GetComponent<Health>() ?? root.AddComponent<Health>();
+        var hso = new SerializedObject(health);
+        hso.FindProperty("maxHealth").floatValue = 100f;
+        hso.ApplyModifiedPropertiesWithoutUndo();
+        var bar = root.GetComponent<AgentHealthBar>() ?? root.AddComponent<AgentHealthBar>();
+        var bso = new SerializedObject(bar);
+        bso.FindProperty("heightAboveOrigin").floatValue = 2.2f;
+        bso.ApplyModifiedPropertiesWithoutUndo();
+        if (root.GetComponent<AgentDeath>() == null) root.AddComponent<AgentDeath>();
+        if (root.GetComponent<GuardGunfire>() == null) root.AddComponent<GuardGunfire>();
+
+        var saved = PrefabUtility.SaveAsPrefabAsset(root, AgentPrefabPath);
+        Object.DestroyImmediate(root);
+        return saved;
+    }
+
     [MenuItem("Tools/Guards - Place Guards In Greybox")]
     public static void Place()
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Guard.prefab");
+        var prefab = BuildGuardAgentPrefab();
         var markers = GameObject.Find("Markers/PatrolPoints");
         if (prefab == null || markers == null) { Debug.LogError("GuardSetup: Guard prefab or Markers/PatrolPoints missing."); return; }
 

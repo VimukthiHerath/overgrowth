@@ -40,9 +40,8 @@ public static class AgentFeedbackSetup
     public static void Run()
     {
         Configure("Assets/_Project/Prefabs/RobotDog.prefab", 60f, 1.1f, false, false);
-        // The guard with GuardAI on it is the one in Assets/Prefab. Drones are built by DroneLevelSetup, so they get
-        // the same components at scene load (see AgentFeedbackBootstrap).
-        Configure("Assets/Prefab/Guard.prefab", 100f, 2.2f, false, true);
+        // Guards and drones are handled elsewhere: GuardSetup builds a GuardAgent prefab, and drones (assembled in code
+        // by DroneLevelSetup) get the same components at scene load through AgentFeedbackBootstrap.
         AssetDatabase.SaveAssets();
     }
 }

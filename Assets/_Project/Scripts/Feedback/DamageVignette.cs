@@ -9,6 +9,8 @@ public sealed class DamageVignette : MonoBehaviour
     [SerializeField, Min(0.1f)] float flashFade = 1.6f;      // flash alpha lost per second
     [SerializeField, Range(0f, 1f)] float maxAlpha = 0.85f;
 
+    public float LastAlpha { get; private set; }   // how red the screen is right now, for checks
+
     Health health;
     Texture2D vignette;
     float flash;
@@ -51,6 +53,8 @@ public sealed class DamageVignette : MonoBehaviour
     {
         flash = Mathf.MoveTowards(flash, 0f, flashFade * Time.deltaTime);
         if (health == null) return;
+        float low = health.IsAlive && health.Health01 < lowHealthThreshold ? 0.4f : 0f;
+        LastAlpha = Mathf.Min(maxAlpha, Mathf.Max(flash * 0.9f, low));
         if (health.IsAlive && !wasAlive) deadFade = 0f;     // respawned
         wasAlive = health.IsAlive;
         deadFade = health.IsAlive ? 0f : Mathf.MoveTowards(deadFade, 1f, Time.deltaTime * 0.8f);

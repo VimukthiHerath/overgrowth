@@ -20,8 +20,8 @@ public class DogBody : MonoBehaviour
 
     [Header("Attack")]
     [SerializeField, Min(0.5f)] float biteRange = 1.6f;
-    [SerializeField, Min(0f)] float biteDamage = 10f;
-    [SerializeField, Min(0.1f)] float biteCooldown = 1f;
+    [SerializeField, Min(0f)] float biteDamage = 8f;
+    [SerializeField, Min(0.1f)] float biteCooldown = 1.2f;
 
     [Header("Wake-up")]
     [Tooltip("Dogs sleep in the kennel until the player reaches the lower level.")]
