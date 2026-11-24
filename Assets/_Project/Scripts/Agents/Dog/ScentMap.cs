@@ -26,6 +26,11 @@ public sealed class ScentMap : MonoBehaviour
     float nextDeposit;
     float lastDecay;
     Collider[] water = System.Array.Empty<Collider>();
+    // Cells under water, worked out once when the grid is built. Water does not move, so there is no need to
+    // test every cell against every water collider each frame.
+    readonly System.Collections.Generic.List<Vector2Int> waterCells = new System.Collections.Generic.List<Vector2Int>();
+    float nextDecay;
+    const float DecayStep = 0.1f;
 
     public ScentGrid Grid => grid;
     public float CellSize => cellSize;
@@ -66,8 +71,14 @@ public sealed class ScentMap : MonoBehaviour
                 found.Add(col);
         water = found.ToArray();
 
+        waterCells.Clear();
+        for (int z = 0; z < depth; z++)
+        for (int x = 0; x < width; x++)
+            if (grid.IsWalkable(x, z) && IsWaterAt(CellCentre(x, z)))
+                waterCells.Add(new Vector2Int(x, z));
+
         lastDecay = Time.time;
-        Debug.Log($"ScentMap: {walkableCount} walkable cells of {width * depth}, {water.Length} flooded colliders.", this);
+        Debug.Log($"ScentMap: {walkableCount} walkable cells of {width * depth}, {water.Length} flooded colliders covering {waterCells.Count} cells.", this);
     }
 
     Vector3 CellCentre(int x, int z) => Origin + new Vector3((x + 0.5f) * cellSize, 0f, (z + 0.5f) * cellSize);
@@ -103,11 +114,9 @@ public sealed class ScentMap : MonoBehaviour
         if (grid == null) return;
         float now = Time.time;
 
-        // Wipe every cell that lies under water; refreshing keeps it washed out while the water is there.
-        for (int z = 0; z < depth; z++)
-        for (int x = 0; x < width; x++)
-            if (grid.IsWalkable(x, z) && IsWaterAt(CellCentre(x, z)))
-                grid.SetFlooded(x, z, now + floodWashSeconds);
+        // Keep every cell under water washed out (precomputed list, so this is a handful of cells).
+        foreach (Vector2Int c in waterCells)
+            grid.SetFlooded(c.x, c.y, now + floodWashSeconds);
 
         if (player != null && now >= nextDeposit)
         {
@@ -118,8 +127,13 @@ public sealed class ScentMap : MonoBehaviour
                 grid.Deposit(c.x, c.y, now);
         }
 
-        grid.Decay(now - lastDecay, halfLife, now);
-        lastDecay = now;
+        // Decay in 0.1 s steps rather than every frame: the field has 7000 cells and fading needs no finer timing.
+        if (now >= nextDecay)
+        {
+            nextDecay = now + DecayStep;
+            grid.Decay(now - lastDecay, halfLife, now);
+            lastDecay = now;
+        }
     }
 
     void OnDrawGizmos()

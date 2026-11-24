@@ -34,10 +34,6 @@ public static class AgentScenarioTest
     static bool dogWoke, dogChased, dogBitPlayer, barkSeenInLog;
     static Vector3 barkFrom;
     static float guardBarkStart;
-    static void WatchLog(string text, string stack, LogType type)
-    {
-        if (text.Contains("[Guard_1]") && text.Contains("Investigate")) barkSeenInLog = true;
-    }
     static float dogMinDistance;
 
     static void Pass(bool ok, string text) => log.AppendLine((ok ? "PASS  " : "FAIL  ") + text);
@@ -103,7 +99,6 @@ public static class AgentScenarioTest
                 {
                     Teleport(player, new Vector3(25f, 0.3f, 3f));
                     barkSeenInLog = false;
-                    Application.logMessageReceived += WatchLog;
                     // The loudest-possible alert from a patrol point other than the one the guard is standing at.
                     Vector3 spot = guard1.transform.position;
                     float best = 0f;
@@ -116,9 +111,12 @@ public static class AgentScenarioTest
                     guardBarkStart = Vector3.Distance(guard1.transform.position, spot);
                     SoundBus.Publish(new SoundEvent { Position = spot, Loudness = 0.8f, Time = Time.time, Kind = SoundKind.Alert, Source = Team.Security });
                 },
+                OnTick = () =>
+                {
+                    if (guard1.GetComponent<GuardAI>().CurrentActionName == "Investigate") barkSeenInLog = true;
+                },
                 OnEnd = () =>
                 {
-                    Application.logMessageReceived -= WatchLog;
                     Pass(barkSeenInLog, "guard switches to investigating when a dog's bark reaches it");
                     Note($"sound was {guardBarkStart:F1} m away at {barkFrom}");
                 }
