@@ -1,7 +1,8 @@
 using System;
 using UnityEngine;
+using Overgrowth.Medic;
 
-public sealed class Health : MonoBehaviour
+public sealed class Health : MonoBehaviour, IMedicVitality
 {
     [SerializeField, Min(1)] float maxHealth = 100f;
 
@@ -22,6 +23,18 @@ public sealed class Health : MonoBehaviour
         if (!IsAlive)
             Died?.Invoke();
     }
+
+    public float Heal(float amount)
+    {
+        if (!IsAlive || !float.IsFinite(amount) || amount <= 0f)
+            return 0f;
+
+        float restored = Mathf.Min(amount, maxHealth - Current);
+        Current += restored;
+        return restored;
+    }
+
+    void IMedicVitality.Damage(float amount) => TakeDamage(amount, transform.position);
 
     public void RestoreFull() => Current = maxHealth;
 

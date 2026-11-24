@@ -8,6 +8,8 @@ namespace Overgrowth.Medic
     public sealed class MedicDemo : MonoBehaviour
     {
         public MedicAgent medicPrefab;
+        public GameObject dronePrefab;
+        readonly GameObject[] supportDrones = new GameObject[3];
         MedicAgent medic;
         MedicHealth ally;
         GameObject threat;
@@ -61,12 +63,23 @@ namespace Overgrowth.Medic
         void OnGUI()
         {
             if (medic == null || ally == null) return;
-            GUILayout.BeginArea(new Rect(15, 15, 410, 370), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(15, 15, 440, 440), GUI.skin.box);
             GUILayout.Label("MEDIC / UTILITY AI - Play mode demonstration");
             GUILayout.Label($"Action: {medic.CurrentAction}    Navigation: {medic.NavigationStatus}");
             GUILayout.Label($"Ally HP: {ally.Current:0}/{ally.Maximum:0}    Medic HP: {medic.GetComponent<MedicHealth>().Current:0}");
             GUILayout.Label($"Heal {medic.HealScore:F2} | Follow {medic.FollowScore:F2} | Retreat {medic.RetreatScore:F2}");
             GUILayout.Label($"Danger: {medic.Danger:F2} | Treatments: {medic.TreatmentsGiven}");
+            if (GUILayout.Button(medic.playerSupport ? "Return to general triage" : "Try player support with three drones"))
+            {
+                medic.playerSupport = !medic.playerSupport;
+                SetSupportDrones(medic.playerSupport);
+                threat.SetActive(false);
+                if (medic.playerSupport && ally.Current > 20f)
+                    ally.Damage(ally.Current - 20f);
+            }
+            if (medic.playerSupport)
+                GUILayout.Label($"Nearby drones: {medic.NearbyDrones} | Support shots: {medic.SupportShots} | Heal cap: 75%");
+
             if (GUILayout.Button("Damage ally by 30")) ally.Damage(30f);
             if (GUILayout.Button("Restore ally (does not revive)")) ally.Heal(100f);
             if (GUILayout.Button("Move ally to the other side"))
@@ -77,8 +90,32 @@ namespace Overgrowth.Medic
                 threat.SetActive(!threat.activeSelf);
             }
             if (GUILayout.Button("Damage medic by 25")) medic.GetComponent<MedicHealth>().Damage(25f);
-            GUILayout.Label("Blue = ally, green = medic, red = threat.\nRestart Play mode to reset deaths. No enemy attacks are simulated.");
+            GUILayout.Label("Blue = ally, uniformed model = medic, red = threat.\nRestart Play mode to reset deaths. No enemy attacks are simulated.");
             GUILayout.EndArea();
+        }
+
+        void SetSupportDrones(bool visible)
+        {
+            for (int i = 0; i < supportDrones.Length; i++)
+            {
+                if (visible && supportDrones[i] == null)
+                {
+                    var position = ally.transform.position + new Vector3(i * 2f - 2f, 2.6f, 4f);
+                    if (dronePrefab != null)
+                        supportDrones[i] = Instantiate(dronePrefab, position, Quaternion.identity, transform);
+                    else
+                    {
+                        var drone = CreateActor("Demo drone", position, threatMaterial);
+                        drone.transform.SetParent(transform);
+                        drone.AddComponent<MedicHealth>();
+                        drone.AddComponent<MedicDroneTarget>();
+                        supportDrones[i] = drone;
+                    }
+                }
+
+                if (supportDrones[i] != null)
+                    supportDrones[i].SetActive(visible);
+            }
         }
 
         void OnDestroy()

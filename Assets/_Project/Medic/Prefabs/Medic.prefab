@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 4331247540752407679}
   - component: {fileID: 8876307368667046219}
   - component: {fileID: 836469446258638511}
+  - component: {fileID: 880000091}
   m_Layer: 0
   m_Name: Medic
   m_TagString: Untagged
@@ -33,6 +34,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 448760745125860395}
+  - {fileID: 1611394176515292908}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!195 &4331247540752407679
@@ -85,6 +87,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overgrowth.Medic::Overgrowth.Medic.MedicAgent
   followTarget: {fileID: 0}
+  playerSupport: 0
+  minimumFollowRadius: 2
+  maximumFollowRadius: 4
+  healCap: 0.75
+  criticalHealth: 0.35
+  droneThreshold: 3
+  droneRadius: 12
+  suppressCooldown: 1.5
   decisionInterval: 0.25
   sensingRadius: 25
   followDistance: 3
@@ -105,9 +115,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 448760745125860395}
-  - component: {fileID: 4297210690402800170}
   - component: {fileID: 2457420694077241341}
-  - component: {fileID: 4879448371303725870}
   m_Layer: 2
   m_Name: Body
   m_TagString: Untagged
@@ -130,14 +138,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1214543550265659140}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &4297210690402800170
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2143859444269949060}
-  m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!136 &2457420694077241341
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -161,52 +161,92 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
---- !u!23 &4879448371303725870
-MeshRenderer:
+--- !u!1001 &1285332435209214215
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1214543550265659140}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.0754213
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.0754213
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.0754213
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.0004897889
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.078521796
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.059072744
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_Name
+      value: MedicLabAssistant
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+--- !u!4 &1611394176515292908 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+  m_PrefabInstance: {fileID: 1285332435209214215}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &880000091
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2143859444269949060}
+  m_GameObject: {fileID: 1042567679050291942}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 2c62bca9d395df14eae76078e1fa134a, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edafdfa279ad4f429d2129f8087fd768, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Overgrowth.Medic::Overgrowth.Medic.MedicEquipment
+  pistolModel: {fileID: 919132149155446097, guid: 7f92f5913603fe84daebba58591b1eb1, type: 3}
+  medToolMaterial: {fileID: 2100000, guid: 610ccb5fac4b958428d86d9a69dc5a1d, type: 2}
+  pistolSound: {fileID: 8300000, guid: 723cf38dbedd48b4a9336ecf6c197b22, type: 3}

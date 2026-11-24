@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Overgrowth.Medic
 {
     [DisallowMultipleComponent]
-    public sealed class MedicHealth : MonoBehaviour
+    public sealed class MedicHealth : MonoBehaviour, IMedicVitality
     {
         internal static readonly HashSet<MedicHealth> Active = new HashSet<MedicHealth>();
         [SerializeField, Min(1f)] float maximum = 100f;

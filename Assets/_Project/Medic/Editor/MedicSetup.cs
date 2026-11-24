@@ -65,8 +65,8 @@ public static class MedicSetup
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         if (player == null || !player.scene.IsValid() || prefab == null)
         { Debug.LogWarning("Select the scene's player root. Create demo assets first if the medic prefab is missing."); return; }
-        if (player.GetComponent<MedicHealth>() == null) Undo.AddComponent<MedicHealth>(player);
-        var health = player.GetComponent<MedicHealth>();
+        if (player.GetComponent<IMedicVitality>() == null)
+        { Debug.LogWarning("Select a player with the existing combat Health component."); return; }
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, player.scene);
         Undo.RegisterCreatedObjectUndo(instance, "Add medic companion");
         var agent = instance.GetComponent<NavMeshAgent>();
@@ -75,8 +75,9 @@ public static class MedicSetup
         if (NavMesh.SamplePosition(position, out var hit, 5f, filter)) position = hit.position;
         else Debug.LogWarning("No nearby NavMesh found. Bake navigation and place the medic on walkable ground.");
         instance.transform.position = position;
-        instance.GetComponent<MedicAgent>().followTarget = player.transform;
-        instance.GetComponent<MedicHealth>().team = health.team;
+        var medic = instance.GetComponent<MedicAgent>();
+        medic.followTarget = player.transform;
+        medic.playerSupport = true;
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         Selection.activeGameObject = instance;
     }

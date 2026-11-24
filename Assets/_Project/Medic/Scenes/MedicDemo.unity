@@ -246,6 +246,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overgrowth.Medic::Overgrowth.Medic.MedicDemo
   medicPrefab: {fileID: 836469446258638511, guid: b3169e586e98af545b01593432d5ee74, type: 3}
+  dronePrefab: {fileID: 5779784808033921959, guid: f0bca49a24eb96646a1053e43f127f10, type: 3}
 --- !u!4 &1614939773
 Transform:
   m_ObjectHideFlags: 0
