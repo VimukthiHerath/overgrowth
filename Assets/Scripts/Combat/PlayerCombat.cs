@@ -310,8 +310,7 @@ public sealed class PlayerCombat : MonoBehaviour
             return;
 
         const float margin = 16f;
-        GUI.Box(new Rect(margin, Screen.height - 65f, 120f, 48f),
-            $"Health\n{Mathf.CeilToInt(health.Current)} / {Mathf.CeilToInt(health.Maximum)}");
+        // The player's health is drawn by PlayerHealthBar (a real bar), so only the ammo box lives here.
         string status = active.IsReloading ? "  Reloading" : active.Ammo == 0 ? "  No ammo" : "";
         string equipment = utilitySelected
             ? $"{(smokeSelected ? "Smoke" : "Grenade")} selected  [5] Switch\nGrenade {grenades}   /   Smoke {smokeCanisters}"
