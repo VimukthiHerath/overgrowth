@@ -1,0 +1,252 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1042567679050291942
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1214543550265659140}
+  - component: {fileID: 4331247540752407679}
+  - component: {fileID: 8876307368667046219}
+  - component: {fileID: 836469446258638511}
+  - component: {fileID: 880000091}
+  m_Layer: 0
+  m_Name: Medic
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1214543550265659140
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1042567679050291942}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 448760745125860395}
+  - {fileID: 1611394176515292908}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!195 &4331247540752407679
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1042567679050291942}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.4
+  m_Speed: 4
+  m_Acceleration: 12
+  avoidancePriority: 50
+  m_AngularSpeed: 360
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &8876307368667046219
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1042567679050291942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef030a745464d8149914dd9604cabd74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overgrowth.Medic::Overgrowth.Medic.MedicHealth
+  maximum: 100
+  current: 100
+  team: 0
+--- !u!114 &836469446258638511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1042567679050291942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28155b807f9439049806348a0b45a0df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overgrowth.Medic::Overgrowth.Medic.MedicAgent
+  followTarget: {fileID: 0}
+  playerSupport: 0
+  minimumFollowRadius: 2
+  maximumFollowRadius: 4
+  healCap: 0.75
+  criticalHealth: 0.35
+  droneThreshold: 3
+  droneRadius: 12
+  suppressCooldown: 1.5
+  decisionInterval: 0.25
+  sensingRadius: 25
+  followDistance: 3
+  healRange: 2.5
+  healAmount: 25
+  healCooldown: 3
+  retreatDistance: 8
+  switchMargin: 0.06
+  obstructionMask:
+    serializedVersion: 2
+    m_Bits: 1
+--- !u!1 &2143859444269949060
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 448760745125860395}
+  - component: {fileID: 2457420694077241341}
+  m_Layer: 2
+  m_Name: Body
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &448760745125860395
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2143859444269949060}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1214543550265659140}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &2457420694077241341
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2143859444269949060}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.5
+  m_Height: 2
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &1285332435209214215
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1214543550265659140}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.0754213
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.0754213
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.0754213
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.0004897889
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.078521796
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.059072744
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      propertyPath: m_Name
+      value: MedicLabAssistant
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+--- !u!4 &1611394176515292908 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+  m_PrefabInstance: {fileID: 1285332435209214215}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &880000091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1042567679050291942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edafdfa279ad4f429d2129f8087fd768, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Overgrowth.Medic::Overgrowth.Medic.MedicEquipment
+  pistolModel: {fileID: 919132149155446097, guid: 7f92f5913603fe84daebba58591b1eb1, type: 3}
+  medToolMaterial: {fileID: 2100000, guid: 610ccb5fac4b958428d86d9a69dc5a1d, type: 2}
+  pistolSound: {fileID: 8300000, guid: 723cf38dbedd48b4a9336ecf6c197b22, type: 3}

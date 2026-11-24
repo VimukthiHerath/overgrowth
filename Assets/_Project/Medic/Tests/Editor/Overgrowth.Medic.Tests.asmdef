@@ -1,0 +1,6 @@
+{
+  "name": "Overgrowth.Medic.Tests",
+  "references": ["Overgrowth.Medic"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

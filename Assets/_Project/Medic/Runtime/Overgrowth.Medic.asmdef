@@ -1,0 +1,4 @@
+{
+  "name": "Overgrowth.Medic",
+  "references": ["Unity.AI.Navigation", "Unity.InputSystem"]
+}
