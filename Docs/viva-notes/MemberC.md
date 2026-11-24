@@ -66,3 +66,23 @@ The source, FBX, Unity URP materials, reusable prefab and human-scale preview sc
 "I used a ground-level origin and metre scale so the model imports at a predictable size. Named hip and knee pivots allow the movement owner to articulate each leg without changing the geometry. UVs allow textures later; this first version uses plain military colors."
 
 Member C has now created both model prototypes: security drone and robot dog. The robot dog's AI belongs to Member A; shared movement and animation integration belongs to Member D. Review the models with the team before final integration.
+
+## Drone model: separate moving rotors
+
+The drone export now keeps four centered `Rotor_LF/LB/RF/RB` pivots, each controlling one propeller mesh. Only the stationary body parts are combined by material. There are eight exported meshes, four materials and 1,336 triangles after removing collapsed propeller-bevel faces. The geometry matches the editable source's world positions, correcting offsets in the old combined export.
+
+"I can group stationary geometry to reduce object count, but moving parts need independent transforms or a rig. Each propeller now spins around its own center without turning the arms or other blades. The imported pivots use local Z after FBX axis conversion; the whole drone can still move and hover through its root."
+
+Blender and Unity checks passed for independent rotation. Unity also confirmed UVs, dimensions, centered pivots and the saved sandbox's model/driver references. No rotor animation clip or production motor is attached yet; the transforms are ready for Member D's animation work.
+
+## Two extra graphics models
+
+`Blender/MilitaryProps.blend` contains two separate scenes: a military equipment crate and a wall-mounted security camera. Both use simple olive armor and dark metal parts that match the agents.
+
+The crate is built from a bottom and four walls, giving it a real hollow interior. It has handles, corner guards, feet, ribs, latches and a separate lid under `Lid_Hinge`. The lid opens around local X (approximately -100 degrees). Its full size including handles is 1.268 m wide, 0.753 m deep and 0.645 m tall. There are 1,528 triangles.
+
+The security camera has a bracket, mounting bolts, yoke, hood and lens. `Camera_Pan` rotates around local Z; `Camera_Tilt` rotates around local X. Its mounting bracket stays fixed. It is 0.261 m wide, 0.605 m deep and 0.3835 m tall, with 1,024 triangles. Its origin is at the wall plate so it can be placed at a mounting height.
+
+All mesh parts have UVs. Blender checks confirmed that each pivot moves only its intended parts. Blender renders were visually inspected, including the open crate interior. Both FBX files and rendered previews are saved. The Unity import/preview command is `Tools > OVERGROWTH > Show Military Props`; its script compiled against the installed Unity assemblies. Its first background import attempt stopped at a Unity license error, so final Unity import verification is pending.
+
+"The crate's lid and the camera's moving head need their own pivots. I preserve those objects in the FBX hierarchy so another developer can animate them. I use different origins for a floor prop and a wall prop to make placement predictable."
