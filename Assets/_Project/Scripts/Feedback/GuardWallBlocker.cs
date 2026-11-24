@@ -41,6 +41,19 @@ public sealed class GuardWallBlocker : MonoBehaviour
         last = corrected;
     }
 
+    // Things the guard walks 'through' rather than treating as walls: walkable surface, the player, and every other agent
+    // (the medic, dogs, drones, other guards). Treating the medic as a wall made the guard and the medic block each other
+    // head-on in a corridor, because the medic's own movement already refuses to walk into the guard.
+    public static bool IgnoresCollider(Collider c)
+    {
+        if (c == null) return true;
+        if (c.gameObject.layer == 6) return true;                                              // the Ground layer is walkable surface
+        if (c.GetComponentInParent<Health>() != null) return true;                             // player, dogs, drones, guards
+        if (c.GetComponentInParent<Overgrowth.Medic.MedicHealth>() != null) return true;       // the medic has his own health type
+        if (c.GetComponentInParent<Overgrowth.Medic.MedicAgent>() != null) return true;
+        return false;
+    }
+
     // Would a body at `from` moving by `move` hit a wall, prop or door? Floors, agents and the player do not count.
     bool Blocked(Vector3 from, Vector3 move)
     {
@@ -52,8 +65,7 @@ public sealed class GuardWallBlocker : MonoBehaviour
         {
             Collider c = hits[i].collider;
             if (c == null || c.transform.IsChildOf(transform)) continue;
-            if (c.gameObject.layer == 6) continue;                       // the Ground layer is walkable surface
-            if (c.GetComponentInParent<Health>() != null) continue;     // other agents and the player
+            if (IgnoresCollider(c)) continue;
             if (Mathf.Abs(hits[i].normal.y) > 0.7f) continue;           // floors and ceilings
             return true;
         }

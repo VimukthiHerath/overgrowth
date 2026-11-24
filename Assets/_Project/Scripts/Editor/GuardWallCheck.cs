@@ -28,6 +28,12 @@ public static class GuardWallCheck
         grid = gridGo != null ? gridGo.GetComponent<NavGrid>() : null;
         player = Object.FindAnyObjectByType<PlayerMovement>();
         if (guard == null || grid == null) { Debug.LogError("GuardWallCheck: guard or grid missing"); return; }
+        var medicAgent = Object.FindAnyObjectByType<Overgrowth.Medic.MedicAgent>();
+        var medicCollider = medicAgent != null ? medicAgent.GetComponentInChildren<Collider>() : null;
+        log.AppendLine($"{(medicCollider != null && GuardWallBlocker.IgnoresCollider(medicCollider) ? "PASS" : "FAIL")}  the guard does not treat the medic as a wall (so they cannot block each other)");
+        var wall = GameObject.Find("Atrium/Wall_South_West");
+        var wallCollider = wall != null ? wall.GetComponent<Collider>() : null;
+        log.AppendLine($"{(wallCollider != null && !GuardWallBlocker.IgnoresCollider(wallCollider) ? "PASS" : "FAIL")}  the guard still treats a real wall as solid");
         drones = GameObject.Find("MemberC_ThreeDroneEncounter");
         if (drones != null) drones.SetActive(false);
 
