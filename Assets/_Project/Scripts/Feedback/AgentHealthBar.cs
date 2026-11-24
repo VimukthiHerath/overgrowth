@@ -10,6 +10,8 @@ public sealed class AgentHealthBar : MonoBehaviour
     [SerializeField, Min(1f)] float maxDistance = 25f;
     [SerializeField] string label = "";
 
+    public void SetHeight(float metres) => heightAboveOrigin = metres;
+
     Health health;
     float visibleUntil;
     static Texture2D pixel;

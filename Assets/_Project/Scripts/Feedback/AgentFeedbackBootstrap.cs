@@ -1,0 +1,24 @@
+using UnityEngine;
+
+// Drones are assembled in code by DroneLevelSetup, not from a prefab, so they are given the shared
+// health, health bar and death behaviour when the scene loads.
+public static class AgentFeedbackBootstrap
+{
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void AddToDrones()
+    {
+        foreach (DroneAgentPilot drone in Object.FindObjectsByType<DroneAgentPilot>(FindObjectsInactive.Include))
+        {
+            GameObject go = drone.gameObject;
+            if (go.GetComponent<Health>() != null) continue;
+
+            go.AddComponent<Health>();   // 100 by default; a drone dies to a few shots, see AgentDeath
+            var bar = go.AddComponent<AgentHealthBar>();
+            var death = go.AddComponent<AgentDeath>();
+
+
+            death.SetFlying(true);
+            bar.SetHeight(1.0f);
+        }
+    }
+}

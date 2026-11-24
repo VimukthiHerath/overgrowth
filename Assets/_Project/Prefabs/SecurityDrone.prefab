@@ -9,9 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6702617678553985153}
-  - component: {fileID: 5564801367157123813}
-  - component: {fileID: 6714897542917391658}
-  - component: {fileID: 6931267581901509829}
   m_Layer: 0
   m_Name: SecurityDrone
   m_TagString: Untagged
@@ -35,51 +32,6 @@ Transform:
   - {fileID: 3111628238525456846}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5564801367157123813
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5779784808033921959}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b59146378a840529ecb1616a41fc1fe, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Health
-  maxHealth: 40
---- !u!114 &6714897542917391658
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5779784808033921959}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e3b2cd927fbf677468024f7f2b47a099, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AgentHealthBar
-  heightAboveOrigin: 1
-  showSeconds: 4
-  maxDistance: 25
-  label: 
---- !u!114 &6931267581901509829
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5779784808033921959}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d0de0dede6742e3429767099d9008959, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AgentDeath
-  flying: 1
-  toppleSeconds: 0.7
-  removeAfterSeconds: 10
-  aliveBoolParameter: isAlive
 --- !u!1001 &3216696140835522085
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -126,6 +126,11 @@ GameObject:
   - component: {fileID: 1782617796284908266}
   - component: {fileID: 1579692039962657065}
   - component: {fileID: 88832807320885096}
+  - component: {fileID: 5636840962716482540}
+  - component: {fileID: 7183024281762690489}
+  - component: {fileID: 8753599471797245391}
+  - component: {fileID: 6117275411372412683}
+  - component: {fileID: 5876362910099625213}
   m_Layer: 0
   m_Name: Guard
   m_TagString: Untagged
@@ -266,6 +271,8 @@ MonoBehaviour:
   walkSpeed: 1
   runSpeed: 3
   turnSpeed: 90
+  navGrid: {fileID: 0}
+  replanInterval: 0.5
   playerTransform: {fileID: 0}
   visionRange: 20
   visionAngle: 75
@@ -275,3 +282,89 @@ MonoBehaviour:
   - {fileID: 0}
   patrolWaitTime: 3
   T: 20
+--- !u!114 &5636840962716482540
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8833292035292599262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b59146378a840529ecb1616a41fc1fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Health
+  maxHealth: 100
+--- !u!114 &7183024281762690489
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8833292035292599262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3b2cd927fbf677468024f7f2b47a099, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AgentHealthBar
+  heightAboveOrigin: 2.2
+  showSeconds: 4
+  maxDistance: 25
+  label: 
+--- !u!114 &8753599471797245391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8833292035292599262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0de0dede6742e3429767099d9008959, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AgentDeath
+  flying: 0
+  toppleSeconds: 0.7
+  removeAfterSeconds: 10
+  aliveBoolParameter: isAlive
+--- !u!95 &6117275411372412683
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8833292035292599262}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &5876362910099625213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8833292035292599262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b346e33d96515e4c9eb62ca75983460, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuardGunfire
+  range: 20
+  secondsBetweenShots: 1.1
+  damage: 8
+  closeHitChance: 0.8
+  farHitChance: 0.25
+  muzzleHeight: 1.4
+  shotSound: {fileID: 0}

@@ -21,6 +21,7 @@ public sealed class AgentDeath : MonoBehaviour
     bool dead;
 
     public bool IsDead => dead;
+    public void SetFlying(bool value) => flying = value;
 
     void Awake()
     {
