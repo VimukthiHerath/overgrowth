@@ -43,13 +43,13 @@ Unity physics checks passed for front/behind cells, wall occlusion, blocked and 
 
 "My drone is a spotter: it selects a position behind the player and sends location alerts instead of attacking."
 
-The plain C# DroneBrain receives a Percept and returns an AgentAction. It scores 16 candidate watch points using 0.5 * behind-angle/180 + 0.3 * visibility + 0.2 * proximity. Another drone's claim subtracts 1. It tries reachable points in score order and sends the selected threat-weighted ground path to the motor.
+The plain C# DroneBrain receives a Percept and returns an AgentAction. It scores 16 preferred candidate watch points, with alternative distances for corridors, using 0.5 * behind-angle/180 + 0.3 * visibility + 0.2 * proximity. Destinations within 2.4 m of another drone's claim are reserved. Alternative observation distances provide goals in narrow corridors. It tries reachable points in score order and sends the selected threat-weighted ground path to the motor.
 
-It requests a new tracking plan once per second (or immediately if a route becomes invalid). Alerts are at least 3 seconds apart and only happen on clear sight. After losing sight, it uses the cached plan for up to 5 seconds, without reading the live player position/facing or current ThreatMap; then it returns to patrol. Below 30% health it retreats. At zero health it disables decisions.
+It requests a new tracking plan once per second (or immediately if a route becomes invalid). Alerts are at least 3 seconds apart and only happen on clear sight. After losing sight, it investigates the last observed position for up to 5 seconds, without reading the live player position/facing or current ThreatMap; then it returns to patrol. Below 30% health it retreats. At zero health it disables decisions.
 
 The sandbox's 6 m observation ring fits its 20 m floor. The main-level default remains 12 m. This is a playtest tuning choice, separate from the algorithm.
 
-Validation: 32 drone decision assertions passed, including alert timing, lost-sight information isolation, separate two-drone claims, patrol and health/no-route cases. The actual Unity Play-mode test emitted repeated sandbox alerts at least 3 seconds apart.
+Validation: 98 drone decision assertions passed, including alert timing, lost-sight information isolation, separate two-drone claims, patrol and health/no-route cases. The actual Unity Play-mode test emitted repeated sandbox alerts at least 3 seconds apart.
 
 ## Integration still needed
 
@@ -74,3 +74,15 @@ The drone export now keeps four centered `Rotor_LF/LB/RF/RB` pivots, each contro
 "I can group stationary geometry to reduce object count, but moving parts need independent transforms or a rig. Each propeller now spins around its own center without turning the arms or other blades. The imported pivots use local Z after FBX axis conversion; the whole drone can still move and hover through its root."
 
 Blender and Unity checks passed for independent rotation. Unity also confirmed UVs, dimensions, centered pivots and the saved sandbox's model/driver references. No rotor animation clip or production motor is attached yet; the transforms are ready for Member D's animation work.
+
+## Two extra graphics models
+
+`Blender/MilitaryProps.blend` contains two separate scenes: a military equipment crate and a wall-mounted security camera. Both use simple olive armor and dark metal parts that match the agents.
+
+The crate is built from a bottom and four walls, giving it a real hollow interior. It has handles, corner guards, feet, ribs, latches and a separate lid under `Lid_Hinge`. The lid opens around local X (approximately -100 degrees). Its full size including handles is 1.268 m wide, 0.753 m deep and 0.645 m tall. There are 1,528 triangles.
+
+The security camera has a bracket, mounting bolts, yoke, hood and lens. `Camera_Pan` rotates around local Z; `Camera_Tilt` rotates around local X. Its mounting bracket stays fixed. It is 0.261 m wide, 0.605 m deep and 0.3835 m tall, with 1,024 triangles. Its origin is at the wall plate so it can be placed at a mounting height.
+
+All mesh parts have UVs. Blender checks confirmed that each pivot moves only its intended parts. Blender renders were visually inspected, including the open crate interior. Both FBX files and rendered previews are saved. The Unity import/preview command is `Tools > OVERGROWTH > Show Military Props`; its script compiled against the installed Unity assemblies. Its first background import attempt stopped at a Unity license error, so final Unity import verification is pending.
+
+"The crate's lid and the camera's moving head need their own pivots. I preserve those objects in the FBX hierarchy so another developer can animate them. I use different origins for a floor prop and a wall prop to make placement predictable."

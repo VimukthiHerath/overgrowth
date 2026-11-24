@@ -1,0 +1,5 @@
+{
+  "name": "Overgrowth.Medic.PlayModeTests",
+  "references": ["Overgrowth.Medic", "Unity.AI.Navigation"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

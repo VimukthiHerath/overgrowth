@@ -1,0 +1,5 @@
+{
+  "name": "Overgrowth.Medic.Editor",
+  "references": ["Overgrowth.Medic", "Unity.AI.Navigation"],
+  "includePlatforms": ["Editor"]
+}

@@ -65,6 +65,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 930454ee6bbc63d48be5de5671c19661, type: 3}
       insertIndex: -1
       addedObject: {fileID: 994833575550828398}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 930454ee6bbc63d48be5de5671c19661, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4442039921841677711}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 930454ee6bbc63d48be5de5671c19661, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8510757113815774717}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 930454ee6bbc63d48be5de5671c19661, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6769662390437325951}
   m_SourcePrefab: {fileID: 100100000, guid: 930454ee6bbc63d48be5de5671c19661, type: 3}
 --- !u!1 &3235345919686155376 stripped
 GameObject:
@@ -141,3 +150,48 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6893749, y: 0.8236886, z: 1.164938}
   m_Center: {x: -0.01586628, y: 0.42365378, z: 0.08246899}
+--- !u!114 &4442039921841677711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3235345919686155376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b59146378a840529ecb1616a41fc1fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Health
+  maxHealth: 60
+--- !u!114 &8510757113815774717
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3235345919686155376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3b2cd927fbf677468024f7f2b47a099, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AgentHealthBar
+  heightAboveOrigin: 1.1
+  showSeconds: 4
+  maxDistance: 25
+  label: 
+--- !u!114 &6769662390437325951
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3235345919686155376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0de0dede6742e3429767099d9008959, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AgentDeath
+  flying: 0
+  toppleSeconds: 0.7
+  removeAfterSeconds: 10
+  aliveBoolParameter: isAlive

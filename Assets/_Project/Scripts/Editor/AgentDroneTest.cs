@@ -1,0 +1,89 @@
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+
+// Play-mode check of the drones in MemberC_DroneIntegration: they get health, a health bar and death behaviour,
+// and a destroyed drone stops, falls and plays its death state. Same frame-stepping approach as AgentScenarioTest.
+public static class AgentDroneTest
+{
+    const float FrameTime = 1f / 30f;
+    static bool running;
+    static int frame;
+    static DroneAgentPilot[] drones;
+    static float startY;
+    static Health playerHealth;
+    static float lowestHealth;
+    static bool vignetteSeen;
+    static DamageVignette vignette;
+    static readonly StringBuilder log = new StringBuilder();
+
+    static void Pass(bool ok, string text) => log.AppendLine((ok ? "PASS  " : "FAIL  ") + text);
+
+    [MenuItem("Tools/Agents - Run Drone Check (Play Mode)")]
+    public static void Run()
+    {
+        if (!Application.isPlaying || running) return;
+        log.Clear();
+        log.AppendLine("AgentDroneTest");
+        drones = Object.FindObjectsByType<DroneAgentPilot>(FindObjectsInactive.Include);
+        Pass(drones.Length == 3, $"three drones in the scene (found {drones.Length})");
+        foreach (var d in drones)
+        {
+            Pass(d.GetComponent<Health>() != null && d.GetComponent<AgentDeath>() != null && d.GetComponent<AgentHealthBar>() != null,
+                d.name + " has health, death behaviour and a health bar");
+        }
+        if (drones.Length == 0) { Finish(); return; }
+        var player = Object.FindAnyObjectByType<PlayerMovement>();
+        playerHealth = player != null ? player.GetComponent<Health>() : null;
+        vignette = player != null ? player.GetComponent<DamageVignette>() : null;
+        lowestHealth = playerHealth != null ? playerHealth.Current : 100f;
+        foreach (var d in drones) Pass(d.GetComponent<DroneGunfire>() != null, d.name + " has a weapon");
+        Time.captureDeltaTime = FrameTime;
+        EditorApplication.isPaused = true;
+        frame = 0;
+        running = true;
+        EditorApplication.update += Tick;
+    }
+
+    static void Tick()
+    {
+        if (!running) return;
+        if (!Application.isPlaying) { Finish(); return; }
+        frame++;
+        if (playerHealth != null)
+        {
+            lowestHealth = Mathf.Min(lowestHealth, playerHealth.Current);
+            if (vignette != null && vignette.LastAlpha > 0.1f) vignetteSeen = true;
+        }
+        if (frame == 450) // 15 s with the player standing at the start, inside the entrance drone's sector
+        {
+            Pass(playerHealth != null && lowestHealth < playerHealth.Maximum, $"a drone shoots the player when it tracks them (lowest health {lowestHealth:F0})");
+            Pass(vignetteSeen, "screen turns red when a drone hits the player");
+            // Then destroy a drone and see what it does.
+            startY = drones[0].transform.position.y;
+            drones[0].GetComponent<Health>().TakeDamage(1000f, drones[0].transform.position);
+        }
+        if (frame == 600) // 5 s later
+        {
+            var death = drones[0].GetComponent<AgentDeath>();
+            Pass(death.IsDead, "destroyed drone ran its death behaviour");
+            Pass(!drones[0].enabled, "destroyed drone's pilot AI is switched off");
+            Pass(drones[0].transform.position.y < startY - 0.3f || startY < 0.8f, $"destroyed drone fell (y {startY:F1} -> {drones[0].transform.position.y:F1})");
+            var anim = drones[0].GetComponentInChildren<Animator>();
+            Pass(anim != null && !anim.GetBool("isAlive"), "death animation state selected (isAlive = false)");
+            Pass(drones.Length < 2 || drones[1].enabled, "other drones keep working");
+            Finish();
+            return;
+        }
+        EditorApplication.Step();
+    }
+
+    static void Finish()
+    {
+        running = false;
+        EditorApplication.update -= Tick;
+        Time.captureDeltaTime = 0f;
+        if (Application.isPlaying) EditorApplication.isPaused = false;
+        Debug.Log(log.ToString());
+    }
+}
