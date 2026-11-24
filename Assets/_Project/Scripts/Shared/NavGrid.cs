@@ -20,6 +20,7 @@ public sealed class NavGrid : MonoBehaviour
     [Header("Obstacle clearance above the floor")]
     [Tooltip("If set, only colliders under this object count as obstacles. Keep moving agents outside it.")]
     [SerializeField] private Transform obstacleRoot;
+    [SerializeField] private Transform[] ignoredRoots = Array.Empty<Transform>();
     [SerializeField] private LayerMask obstacleMask = ~0;
     [SerializeField, Min(0.1f)] private float clearanceHeight = 2f;
     [Tooltip("Additional clearance on each side of a cell. Zero tests the cell's full footprint.")]
@@ -68,6 +69,9 @@ public sealed class NavGrid : MonoBehaviour
         obstacleRoot = root;
         needsRebuild = true;
     }
+
+    public void SetIgnoredRoots(params Transform[] roots)
+    { ignoredRoots = roots ?? Array.Empty<Transform>(); needsRebuild = true; }
 
     public bool InBounds(Vector2Int cell) =>
         cell.x >= 0 && cell.y >= 0 && cell.x < width && cell.y < depth;
@@ -129,6 +133,11 @@ public sealed class NavGrid : MonoBehaviour
             foreach (Collider collider in overlaps)
             {
                 if (obstacleRoot != null && !collider.transform.IsChildOf(obstacleRoot)) continue;
+                bool ignored = false;
+                foreach (Transform root in ignoredRoots)
+                    if (root != null && (collider.transform == root || collider.transform.IsChildOf(root)))
+                    { ignored = true; break; }
+                if (ignored) continue;
                 blocked = true;
                 break;
             }
