@@ -32,9 +32,15 @@ Brain is plain C#: no scene lookups. It gets a percept (the shared `Percept`) pl
 
 `Tools/Dogs - Run Brain Checks` verifies decay, no-stacking deposits, flooded cells, climbing, widening across a gap, sniff then restart, bark once, and chase on sight.
 
+**Following the trail between floors.** The grid is still one 2D field (hill climbing needs only "which neighbour is stronger"), but each cell now remembers the height of the floor it sits on. A cell is walkable if the NavMesh has a surface at any of five sample heights (the dogs' floor, ground floor, labs, and two steps between them so ramps are covered). The player lays scent on any of these floors, and `ToWorld` returns the cell's own height so the NavMeshAgent is sent to the right storey. Tested by walking the player up the real ramp to the labs while the dogs were blind (nose only): both dogs followed the trail to within a metre of the end.
+
+**Unreachable neighbours.** On a grid, a stronger cell on the far side of a wall is still a neighbour. After each target the body checks the NavMeshAgent's path: if the path is incomplete or runs more than 3x the straight line plus 3 m, it tells the brain, which skips that cell for 6 s (`RejectTarget`). Local search on a grid needs this check, because the grid knows nothing about walls.
+
+**Body details that mattered.** The prefab's dynamic Rigidbody (gravity on) fought the NavMeshAgent, with its downward velocity reaching 49 m/s while the agent held the dog in place, so dogs stalled. It is now kinematic. Auto-braking is off, because the brain hands over a new nearby target every 0.25 s and braking before each hop made the dog crawl at about 1 m/s.
+
 ## Known limits
 
-- Scent is only laid on the dogs' own floor. If the player leaves it (labs upstairs) the trail ends at the stairs or door and the dog sniffs and restarts near there.
+- Water wider than the search radius (Water_1 is 4 m deep, wider than the 3-cell reach) really does break the trail. Dogs recover by sniffing, then a restart biased toward the last known spot, and are slow to cross.
 - Dogs sleep until the player is within 0.5 m of the kennel floor height (halfway down the ramp), tuned by `wakeHeightAbove`.
 - Percept is not fully used: only position, sight and player data matter to the dog.
 - Water wipe is a horizontal bounds test per cell, so tilted water volumes are approximated.
