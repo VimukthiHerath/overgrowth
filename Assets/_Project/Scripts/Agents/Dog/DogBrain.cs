@@ -35,6 +35,28 @@ public sealed class DogBrain : IAgentBrain
     Vector2Int lastTrailCell;
     bool hasTrail;
 
+    // A widening jump (crossing a gap in the trail) is a commitment. Without one, the first step into the gap
+    // lands on wiped scent, the plain climb sees stronger scent behind and turns back, and the dog dithers.
+    Vector2Int jumpTarget;
+    bool jumping;
+    float jumpUntil;
+
+    // Cells the body reported as unreachable (a stronger cell on the far side of a wall is a grid neighbour but not a
+    // walkable one). They are skipped for a few seconds so the dog does not keep choosing the same dead end.
+    readonly System.Collections.Generic.Dictionary<Vector2Int, float> rejected = new System.Collections.Generic.Dictionary<Vector2Int, float>();
+    float now;
+    public int Rejections { get; private set; }
+
+    public void RejectTarget(Vector3 world, float seconds = 6f)
+    {
+        Vector2Int cell = toCell(world);
+        rejected[cell] = now + seconds;
+        Rejections++;
+        if (jumping && jumpTarget == cell) jumping = false;
+    }
+
+    bool IsRejected(int x, int z) => rejected.TryGetValue(new Vector2Int(x, z), out float until) && until > now;
+
     // Counters for the debug panel and viva demo.
     public DogMode Mode { get; private set; } = DogMode.Sniff;
     public int Radius { get; private set; } = 1;
@@ -54,6 +76,7 @@ public sealed class DogBrain : IAgentBrain
 
     public AgentAction Decide(in Percept p)
     {
+        now = p.TimeNow;
         // Eyes beat nose: a visible player is chased directly.
         // Being shot also counts: the dog turns on whoever hurt it, even if it cannot see them yet.
         if (p.CanSeePlayer || p.WasJustShot)
@@ -66,13 +89,34 @@ public sealed class DogBrain : IAgentBrain
         Vector2Int self = toCell(p.SelfPosition);
         float here = grid.Get(self.x, self.y);
 
+        // Finish a jump in progress: keep going to the far side of the gap until we get there or give up.
+        if (jumping)
+        {
+            bool arrived = Mathf.Abs(self.x - jumpTarget.x) <= 1 && Mathf.Abs(self.y - jumpTarget.y) <= 1;
+            if (arrived || p.TimeNow > jumpUntil) jumping = false;
+            else
+            {
+                Mode = DogMode.Widen;
+                return new AgentAction { Type = ActionType.MoveTo, Target = toWorld(jumpTarget), Reason = "crossing the gap in the trail" };
+            }
+        }
+
         // Hill climbing, widening the neighbourhood one ring at a time.
         for (int r = 1; r <= cfg.MaxRadius; r++)
         {
-            if (!grid.BestInRadius(self.x, self.y, r, Math.Max(here, cfg.MinScent), out int bx, out int bz))
+            if (!grid.BestInRadius(self.x, self.y, r, Math.Max(here, cfg.MinScent), out int bx, out int bz, IsRejected))
                 continue;
 
-            if (r > 1) { Widenings++; Mode = DogMode.Widen; } else Mode = DogMode.Follow;
+            if (r > 1)
+            {
+                Widenings++;
+                Mode = DogMode.Widen;
+                // Commit to the far side. Allow about a second per cell of the jump, plus a little slack.
+                jumping = true;
+                jumpTarget = new Vector2Int(bx, bz);
+                jumpUntil = p.TimeNow + 1f + r * 1.0f;
+            }
+            else Mode = DogMode.Follow;
             Radius = r;
             lastTrailCell = new Vector2Int(bx, bz);
             hasTrail = true;

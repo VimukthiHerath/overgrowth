@@ -19,6 +19,11 @@ public static class DogSetup
         var so = new SerializedObject(go.GetComponent<ScentMap>());
         so.FindProperty("width").intValue = 100;
         so.FindProperty("depth").intValue = 70;
+        // The dogs' floor, the ground floor, the labs, and two steps between them so ramps are covered.
+        float[] floors = { -0.95f, 0.1f, 1.6f, 3.1f, 4.6f };
+        var heights = so.FindProperty("floorHeights");
+        heights.arraySize = floors.Length;
+        for (int i = 0; i < floors.Length; i++) heights.GetArrayElementAtIndex(i).floatValue = floors[i];
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());

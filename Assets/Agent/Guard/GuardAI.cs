@@ -58,6 +58,11 @@ public class GuardAI : MonoBehaviour
     private Vector3 plannedTarget;
     private int patrolIndex = 0;
     private GuardAgentAction action;
+
+    [Header("Debug")]
+    [Tooltip("Per-frame state logging floods the console and slows the editor. Turn on only when debugging.")]
+    [SerializeField] private bool verboseLogs = false;
+    public string CurrentActionName => action.Type.ToString();
     private readonly bool reachedTarget = false;
 
     //Animation
@@ -483,7 +488,7 @@ public class GuardAI : MonoBehaviour
                 }
             }
             wasMoving = moving;
-            Debug.Log("Attacking the player!");
+            if (verboseLogs) Debug.Log("Attacking the player!");
         }
         else
         {
@@ -504,7 +509,7 @@ public class GuardAI : MonoBehaviour
 
         // Debug log to show the waiting status
         string stateInfo = isWaitingAtPatrol ? $" (Waiting: {patrolWaitTimer:F1}s)" : "";
-        Debug.Log($"<color=cyan>[{gameObject.name}]</color> {action.Type}{stateInfo} | {action.Reason} | {reachedTarget}");
+        if (verboseLogs) Debug.Log($"<color=cyan>[{gameObject.name}]</color> {action.Type}{stateInfo} | {action.Reason} | {reachedTarget}");
     }
 
     private void ReplanAStar(Vector3 destination)

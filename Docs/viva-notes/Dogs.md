@@ -20,19 +20,27 @@ Files: `ScentGrid.cs` (plain C# field), `ScentMap.cs` (Unity wrapper and heat-ma
 
 **Close-range sense.** Inside 3 m (and within 2.2 m vertically) the dog notices the player from any direction, still needing a clear line, so it cannot be ignored when the player is right behind it. Beyond 3 m it needs the 160 degree sight cone.
 
+**Committing to a jump (a bug the simulation found).** A widening jump targets a cell on the far side of a gap. Without commitment, the first step landed on wiped scent, the plain climb then saw stronger scent behind the dog and walked back, and the dog dithered at the water edge (89 widenings, 55 s to cross 3 cells). Now a widening sets a jump target and the dog keeps going to it until it arrives or a timer (1 s plus 1 s per cell of radius) runs out. The simulation now crosses in 15.5 s with 1 widening, and a regression check fails if the dog dithers again. Good viva story: the counters exposed the bug, and a commitment (as in the usual local-search literature on plateaus) fixed it.
+
 **Why hill climbing and not A\*.** A\* needs a known goal and a map of costs. The dog does not know where the player is, only the trail the player left. Hill climbing needs only local information (the neighbours' scent), is cheap per think tick, and its failure modes (local maxima, plateaus) are real and give the expanding neighbourhood and random restart something to fix. Seeing the player switches to a direct chase through the NavMesh.
 
 ## How it is split
 
-Brain is plain C#: no scene lookups. It gets a percept (the shared `Percept`) plus the scent grid and two cell/world converters, and returns an `AgentAction`. Body thinks about 4 times a second, builds the percept, executes the action with the NavMeshAgent, sets `isWalking` and `isSniffing`, and bites within 1.6 m (8 damage every 1.2 s per dog).
+Brain is plain C#: no scene lookups. It gets a percept (the shared `Percept`) plus the scent grid and two cell/world converters, and returns an `AgentAction`. Body thinks about 4 times a second, builds the percept, executes the action with the NavMeshAgent, sets `isWalking` and `isSniffing`, and bites within 1.6 m (6 damage every 1.3 s per dog, 100 health).
 
 ## Checks
 
 `Tools/Dogs - Run Brain Checks` verifies decay, no-stacking deposits, flooded cells, climbing, widening across a gap, sniff then restart, bark once, and chase on sight.
 
+**Following the trail between floors.** The grid is still one 2D field (hill climbing needs only "which neighbour is stronger"), but each cell now remembers the height of the floor it sits on. A cell is walkable if the NavMesh has a surface at any of five sample heights (the dogs' floor, ground floor, labs, and two steps between them so ramps are covered). The player lays scent on any of these floors, and `ToWorld` returns the cell's own height so the NavMeshAgent is sent to the right storey. Tested by walking the player up the real ramp to the labs while the dogs were blind (nose only): both dogs followed the trail to within a metre of the end.
+
+**Unreachable neighbours.** On a grid, a stronger cell on the far side of a wall is still a neighbour. After each target the body checks the NavMeshAgent's path: if the path is incomplete or runs more than 3x the straight line plus 3 m, it tells the brain, which skips that cell for 6 s (`RejectTarget`). Local search on a grid needs this check, because the grid knows nothing about walls.
+
+**Body details that mattered.** The prefab's dynamic Rigidbody (gravity on) fought the NavMeshAgent, with its downward velocity reaching 49 m/s while the agent held the dog in place, so dogs stalled. It is now kinematic. Auto-braking is off, because the brain hands over a new nearby target every 0.25 s and braking before each hop made the dog crawl at about 1 m/s.
+
 ## Known limits
 
-- Scent is only laid on the dogs' own floor. If the player leaves it (labs upstairs) the trail ends at the stairs or door and the dog sniffs and restarts near there.
+- Water wider than the search radius (Water_1 is 4 m deep, wider than the 3-cell reach) really does break the trail. Dogs recover by sniffing, then a restart biased toward the last known spot, and are slow to cross.
 - Dogs sleep until the player is within 0.5 m of the kennel floor height (halfway down the ramp), tuned by `wakeHeightAbove`.
 - Percept is not fully used: only position, sight and player data matter to the dog.
 - Water wipe is a horizontal bounds test per cell, so tilted water volumes are approximated.

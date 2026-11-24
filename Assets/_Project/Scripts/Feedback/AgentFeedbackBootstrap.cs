@@ -10,12 +10,19 @@ public static class AgentFeedbackBootstrap
     {
         AddToAgents();
 
+        // A drone that spots the player raises an alert; put it on the shared sound bus so guards, dogs and the medic hear it.
+        foreach (DroneEncounter encounter in Object.FindObjectsByType<DroneEncounter>(FindObjectsInactive.Include))
+        {
+            encounter.AlertEmitted -= SoundBus.Publish;
+            encounter.AlertEmitted += SoundBus.Publish;
+        }
+
         foreach (DroneAgentPilot drone in Object.FindObjectsByType<DroneAgentPilot>(FindObjectsInactive.Include))
         {
             GameObject go = drone.gameObject;
             if (go.GetComponent<Health>() != null) continue;
 
-            go.AddComponent<Health>().Configure(40f);   // fragile: a drone dies to a few shots
+            go.AddComponent<Health>().Configure(60f);   // fragile, but not one shot from a pistol
             var bar = go.AddComponent<AgentHealthBar>();
             var death = go.AddComponent<AgentDeath>();
 

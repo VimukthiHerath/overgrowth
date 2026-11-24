@@ -37,6 +37,18 @@ public sealed class DroneEncounter : MonoBehaviour
     public bool IsPlayer(Collider collider) => player != null && collider != null &&
         (collider.transform == player || collider.transform.IsChildOf(player));
 
+    // Other agents moving around the level (the medic companion, guards, dogs) must not count as walls when the
+    // floor grids are built: a medic standing beside a drone's start would otherwise block the whole encounter.
+    Transform[] IgnoredRoots(bool includePlayer = true)
+    {
+        var roots = new System.Collections.Generic.List<Transform> { transform };
+        if (includePlayer && player != null) roots.Add(player);
+        foreach (var medic in FindObjectsByType<Overgrowth.Medic.MedicAgent>()) roots.Add(medic.transform);
+        foreach (var guard in FindObjectsByType<GuardAI>()) roots.Add(guard.transform);
+        foreach (var dog in FindObjectsByType<DogBody>()) roots.Add(dog.transform);
+        return roots.ToArray();
+    }
+
     public bool Activate()
     {
         if (Activated) return false;
@@ -51,9 +63,9 @@ public sealed class DroneEncounter : MonoBehaviour
                 Debug.LogError("Missing floor assignment on " + drone.name, this);
                 return false;
             }
-            sector.SetIgnoredRoots(player, transform);
+            sector.SetIgnoredRoots(IgnoredRoots());
             sector.Rebuild();
-            drone.Sight.SetIgnoredRoots(transform);
+            drone.Sight.SetIgnoredRoots(IgnoredRoots(false));
             drone.Sight.RefreshMap();
             if (!sector.Walkable(sector.ToCell(drone.transform.position)))
             {
