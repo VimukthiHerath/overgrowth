@@ -2059,6 +2059,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 66911184}
+  - component: {fileID: 66911185}
   m_Layer: 0
   m_Name: SecurityDrone
   m_TagString: Untagged
@@ -2089,6 +2090,28 @@ Transform:
   - {fileID: 1023690294}
   m_Father: {fileID: 1883347547}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &66911185
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 66911183}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: af7db2ac287d1014e81ebd4ece7877a9, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &68610847
 GameObject:
   m_ObjectHideFlags: 0
@@ -7603,6 +7626,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 288855514}
+  - component: {fileID: 288855515}
   m_Layer: 0
   m_Name: SecurityDrone
   m_TagString: Untagged
@@ -7633,6 +7657,28 @@ Transform:
   - {fileID: 1453779847}
   m_Father: {fileID: 739395097}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &288855515
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 288855513}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: af7db2ac287d1014e81ebd4ece7877a9, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &289634911
 GameObject:
   m_ObjectHideFlags: 0
@@ -14765,6 +14811,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 566640361}
+  - component: {fileID: 566640362}
   m_Layer: 0
   m_Name: SecurityDrone
   m_TagString: Untagged
@@ -14795,6 +14842,28 @@ Transform:
   - {fileID: 973531984}
   m_Father: {fileID: 1928451283}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &566640362
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 566640360}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: af7db2ac287d1014e81ebd4ece7877a9, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &567916074
 GameObject:
   m_ObjectHideFlags: 0
@@ -20531,7 +20600,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 739395097}
-  - component: {fileID: 739395098}
   m_Layer: 0
   m_Name: SecurityDrone
   m_TagString: Untagged
@@ -20555,28 +20623,6 @@ Transform:
   - {fileID: 288855514}
   m_Father: {fileID: 1329062428}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!95 &739395098
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 739395096}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: af7db2ac287d1014e81ebd4ece7877a9, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &739561365
 GameObject:
   m_ObjectHideFlags: 0
@@ -52887,6 +52933,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3276972217626387646, guid: 6afda744f69149b45b0c21186590594b, type: 3}
+      propertyPath: m_Constraints
+      value: 112
+      objectReference: {fileID: 0}
     - target: {fileID: 4335734631480764058, guid: 6afda744f69149b45b0c21186590594b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 25
@@ -53372,7 +53422,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1883347547}
-  - component: {fileID: 1883347548}
   m_Layer: 0
   m_Name: SecurityDrone
   m_TagString: Untagged
@@ -53396,28 +53445,6 @@ Transform:
   - {fileID: 66911184}
   m_Father: {fileID: 2028614037}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!95 &1883347548
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1883347546}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: af7db2ac287d1014e81ebd4ece7877a9, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1901669351
 GameObject:
   m_ObjectHideFlags: 0
@@ -54347,7 +54374,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1928451283}
-  - component: {fileID: 1928451284}
   m_Layer: 0
   m_Name: SecurityDrone
   m_TagString: Untagged
@@ -54371,28 +54397,6 @@ Transform:
   - {fileID: 566640361}
   m_Father: {fileID: 1190703531}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!95 &1928451284
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1928451282}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: af7db2ac287d1014e81ebd4ece7877a9, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1930284145
 GameObject:
   m_ObjectHideFlags: 0
