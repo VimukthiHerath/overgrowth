@@ -150,6 +150,7 @@ public class GuardAI : MonoBehaviour
     private void ReceiveSound(Vector3 pos, float loudness)
     {
         float dist = Vector3.Distance(transform.position, pos);
+        if (Mathf.Abs(pos.y - transform.position.y) > 2.5f) return;   // a sound on another floor is not a place this guard can walk to
         if (dist < hearingRange)
         {
             hasSound = true;
@@ -540,7 +541,7 @@ public class GuardAI : MonoBehaviour
 
         if (result.Status != GridPathStatus.Found)
         {
-            path.Add(destination);
+            // No route on the grid (another floor, a sealed room): stay put rather than walking straight through walls.
             return;
         }
 

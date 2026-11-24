@@ -57,7 +57,7 @@ public sealed class PlayerCombat : MonoBehaviour
         aimBlend = 0f;
         viewCamera.fieldOfView = hipFieldOfView;
     }
-    void OnDestroy() => feedback.Dispose();
+    void OnDestroy() => feedback?.Dispose();
 
     void Start()
     {
