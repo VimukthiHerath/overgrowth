@@ -99,7 +99,7 @@ public static class AgentAnimationCheck
         Watch("dog1", AnimatorOf(dog1.GetComponent<DogBody>()), "DogSleep", "DogWakeAnim", "DogIdleAnim", "DogWalkAnim", "DogRunAnim", "DogDying");
         Watch("guard", AnimatorOf(guard.GetComponent<GuardAI>()), "GuardWalkingAnim", "GuardDying", "GuardShootingAnim");
         if (medic != null) Watch("medic", AnimatorOf(medic), "Standing Idle", "Walking", "Running", "Shoot", "Dying");
-        if (drone != null) Watch("drone", AnimatorOf(drone), "DeadDrone");
+        if (drone != null) Watch("drone", AnimatorOf(drone), "DroneAnim", "DeadDrone");
 
         // Phase 1 (0-8 s): player upstairs, dogs asleep, guard patrolling, the medic follows.
         if (frame == 240)
@@ -143,15 +143,22 @@ public static class AgentAnimationCheck
             dog1.GetComponent<Health>().TakeDamage(5000f, dog1.transform.position);
             guard.GetComponent<Health>().TakeDamage(5000f, guard.transform.position);
             if (medic != null && medic.GetComponent<MedicHealth>() != null) medic.GetComponent<MedicHealth>().Damage(5000f);
-            if (drone != null && drone.GetComponent<Health>() != null) drone.GetComponent<Health>().TakeDamage(5000f, drone.transform.position);
         }
+
+        // Give the reactivated drone an actual flight animation update before killing it.
+        if (frame == 720 && drone != null && drone.TryGetComponent<Health>(out var droneHealth))
+            droneHealth.TakeDamage(5000f, drone.transform.position);
 
         if (frame == 900)
         {
             Pass(Saw("dog1", "DogDying"), "dog plays its dying animation");
             Pass(Saw("guard", "GuardDying"), "guard plays its dying animation");
             if (medic != null) Pass(Saw("medic", "Dying"), "medic plays his dying animation");
-            if (drone != null) Pass(Saw("drone", "DeadDrone"), "drone plays its dead state");
+            if (drone != null)
+            {
+                Pass(Saw("drone", "DroneAnim"), "drone plays its flying state while alive");
+                Pass(Saw("drone", "DeadDrone"), "drone plays its dead state");
+            }
             else log.AppendLine("      (no active drone in the scene, drone death animation not checked)");
             Pass(dog1.GetComponent<AgentDeath>().IsDead && guard.GetComponent<AgentDeath>().IsDead, "dog and guard death behaviour ran");
             var dogAnimator = AnimatorOf(dog1);

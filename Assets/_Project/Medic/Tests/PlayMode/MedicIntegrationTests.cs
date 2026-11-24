@@ -90,4 +90,37 @@ public class MedicIntegrationTests
         yield return new WaitForSeconds(0.6f);
         Assert.Zero(medicObject.GetComponent<MedicAgent>().TreatmentsGiven);
     }
+
+    [UnityTest] public IEnumerator CriticalPlayerHealthEnablesFinishingShotOnlyWithClearSight()
+    {
+        Build();
+        var medic = medicObject.GetComponent<MedicAgent>();
+        var playerHealth = allyObject.GetComponent<MedicHealth>();
+        allyObject.transform.position = new Vector3(3.5f, .5f, 0);
+        medic.playerSupport = true;
+        medicObject.GetComponent<NavMeshAgent>().speed = 0f;
+        enemy = new GameObject("Wounded hostile");
+        enemy.transform.position = new Vector3(0, 1f, 4f);
+        var enemyHealth = enemy.AddComponent<MedicHealth>();
+        enemyHealth.Damage(97);
+        enemy.AddComponent<MedicCombatTarget>();
+        yield return new WaitForSeconds(.3f);
+        Assert.AreEqual(40f, playerHealth.Current, "Keep the player outside treatment range for this combat test.");
+        Assert.AreEqual(3f, enemyHealth.Current, "At 40% player health the medic should hold fire.");
+
+        wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.transform.position = new Vector3(0, 1f, 2f);
+        wall.transform.localScale = new Vector3(2f, 3f, .2f);
+        Physics.SyncTransforms();
+        playerHealth.Damage(10f);
+        yield return new WaitForSeconds(.35f);
+        Assert.AreEqual(3f, enemyHealth.Current, "Cover should block the support shot.");
+
+        wall.SetActive(false);
+        Physics.SyncTransforms();
+        float timeout = Time.time + 1f;
+        while (enemyHealth.IsAlive && Time.time < timeout) yield return null;
+        Assert.IsFalse(enemyHealth.IsAlive, $"The medic should finish a visible wounded hostile. Action: {medic.CurrentAction}; player health: {playerHealth.Current}.");
+        Assert.AreEqual(1, medic.SupportShots);
+    }
 }

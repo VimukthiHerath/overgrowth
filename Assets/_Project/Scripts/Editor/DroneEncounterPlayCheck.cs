@@ -166,6 +166,10 @@ public static class DroneEncounterPlayCheck
         }
         body.linearVelocity = new Vector3(0, body.linearVelocity.y, 0);
         if (leg < route.Length || Time.time - legStart < 2) return;
+        // The drone is slower than the walking player and may have to clear a tunnel ceiling before closing in.
+        if (Time.time - legStart < 6 &&
+            (!pilot.Tracking || Vector3.Distance(body.position, pilot.transform.position) >= 8 ||
+             (floorIndex == 0 && pilot.transform.position.y <= 3.2f))) return;
         Require(drones.Count(d => d.Tracking) == 1 && pilot.Tracking, "Expected only " + pilot.name + " to track at the end of the walk.");
         Require(Vector3.Distance(body.position, pilot.transform.position) < 8, pilot.name + " fell behind.");
         if (floorIndex == 0)

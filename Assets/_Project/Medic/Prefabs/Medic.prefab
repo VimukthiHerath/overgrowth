@@ -93,8 +93,7 @@ MonoBehaviour:
   maximumFollowRadius: 4
   healCap: 0.75
   criticalHealth: 0.35
-  droneThreshold: 3
-  droneRadius: 12
+  defenseRadius: 12
   suppressCooldown: 1.5
   decisionInterval: 0.25
   sensingRadius: 25

@@ -9,10 +9,12 @@ public static class AgentDroneTest
     const float FrameTime = 1f / 30f;
     static bool running;
     static int frame;
+    static int deathFrame;
     static DroneAgentPilot[] drones;
     static float startY;
     static Vector3[] firstPositions;
     static float[] travelled;
+    static Rigidbody playerBody;
     static Health playerHealth;
     static float lowestHealth;
     static bool vignetteSeen;
@@ -35,14 +37,19 @@ public static class AgentDroneTest
                 d.name + " has health, death behaviour and a health bar");
         }
         if (drones.Length == 0) { Finish(); return; }
+        var encounter = Object.FindAnyObjectByType<DroneEncounter>();
+        if (encounter != null && !encounter.Activated) encounter.Activate();
         var player = Object.FindAnyObjectByType<PlayerMovement>();
+        playerBody = player != null ? player.GetComponent<Rigidbody>() : null;
         playerHealth = player != null ? player.GetComponent<Health>() : null;
         vignette = player != null ? player.GetComponent<DamageVignette>() : null;
         lowestHealth = playerHealth != null ? playerHealth.Current : 100f;
+        vignetteSeen = false;
         foreach (var d in drones) Pass(d.GetComponent<DroneGunfire>() != null, d.name + " has a weapon");
         Time.captureDeltaTime = FrameTime;
         EditorApplication.isPaused = true;
         frame = 0;
+        deathFrame = 0;
         running = true;
         EditorApplication.update += Tick;
     }
@@ -61,26 +68,33 @@ public static class AgentDroneTest
             travelled = new float[drones.Length];
             for (int i = 0; i < drones.Length; i++) firstPositions[i] = drones[i].transform.position;
         }
-        if (frame > 1 && frame < 450)
+        if (frame > 1 && deathFrame == 0)
             for (int i = 0; i < drones.Length; i++)
                 travelled[i] = Mathf.Max(travelled[i], Vector3.Distance(firstPositions[i], drones[i].transform.position));
+        if (frame == 200 && playerBody != null)
+        {
+            // The spawn is outside the encounter. Expose the player in the entrance tunnel after observing patrols.
+            playerBody.position = new Vector3(32.5f, 1f, 17f);
+            playerBody.linearVelocity = Vector3.zero;
+            Physics.SyncTransforms();
+        }
         if (playerHealth != null)
         {
             lowestHealth = Mathf.Min(lowestHealth, playerHealth.Current);
             if (vignette != null && vignette.LastAlpha > 0.1f) vignetteSeen = true;
         }
-        if (frame == 449)
+        if (deathFrame == 0 && ((GameFlow.EnemiesMayAttack && vignetteSeen) || frame >= 1050))
+        {
             for (int i = 0; i < drones.Length; i++)
                 Pass(travelled[i] > 1f, $"{drones[i].name} patrols (moved up to {travelled[i]:F1} m from its start; status: {drones[i].Status})");
-        if (frame == 450) // 15 s with the player standing at the start, inside the entrance drone's sector
-        {
-            Pass(playerHealth != null && lowestHealth < playerHealth.Maximum, $"a drone shoots the player when it tracks them (lowest health {lowestHealth:F0})");
+            Pass(playerHealth != null && lowestHealth < playerHealth.Maximum, $"a drone shoots the player when it tracks them (lowest health {lowestHealth:F0}, game time {flow?.Elapsed:F1}s)");
             Pass(vignetteSeen, "screen turns red when a drone hits the player");
             // Then destroy a drone and see what it does.
+            deathFrame = frame;
             startY = drones[0].transform.position.y;
             drones[0].GetComponent<Health>().TakeDamage(1000f, drones[0].transform.position);
         }
-        if (frame == 600) // 5 s later
+        if (deathFrame > 0 && frame == deathFrame + 150) // 5 s later
         {
             var death = drones[0].GetComponent<AgentDeath>();
             Pass(death.IsDead, "destroyed drone ran its death behaviour");

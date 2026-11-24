@@ -25,28 +25,35 @@ public static class AgentFeedbackBootstrap
         {
             GameObject go = drone.gameObject;
             drone.SetFlightTuning(4f, 5f);   // the player walks at 5 m/s: a drone must not be able to swoop in on top of them
-            if (go.GetComponent<Health>() != null) continue;
+            if (!go.TryGetComponent<Health>(out var health))
+            {
+                health = go.AddComponent<Health>();
+                health.Configure(60f);   // fragile, but not one shot from a pistol
+                var bar = go.AddComponent<AgentHealthBar>();
+                go.AddComponent<AgentDeath>().SetFlying(true);
+                bar.SetHeight(1f);
+            }
 
-            go.AddComponent<Health>().Configure(60f);   // fragile, but not one shot from a pistol
-            var bar = go.AddComponent<AgentHealthBar>();
-            var death = go.AddComponent<AgentDeath>();
-
-
-            death.SetFlying(true);
             if (go.GetComponent<DroneGunfire>() == null) go.AddComponent<DroneGunfire>();
-            // The medic companion picks drones to suppress from MedicDroneTarget; it reads their shared Health.
-            if (go.GetComponent<MedicDroneTarget>() == null) go.AddComponent<MedicDroneTarget>();
-            bar.SetHeight(1.0f);
-            AddHitFeedback(go.GetComponent<Health>());
+            AddMedicTarget(go);
+            AddHitFeedback(health);
         }
     }
 
     // Every enemy agent (anything with Health that is not the player) gets hit sounds and a hit flash.
-    // Drones are handled first (they receive their Health above), so this runs again after them.
     static void AddToAgents()
     {
         foreach (Health h in Object.FindObjectsByType<Health>(FindObjectsInactive.Include))
+        {
             AddHitFeedback(h);
+            if (h.GetComponent<GuardAI>() != null || h.GetComponent<DogBody>() != null)
+                AddMedicTarget(h.gameObject);
+        }
+    }
+
+    static void AddMedicTarget(GameObject enemy)
+    {
+        if (!enemy.TryGetComponent<MedicCombatTarget>(out _)) enemy.AddComponent<MedicCombatTarget>();
     }
 
     static void AddHitFeedback(Health h)

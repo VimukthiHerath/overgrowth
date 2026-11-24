@@ -1,4 +1,5 @@
 using System.Collections;
+using Overgrowth.Medic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -20,6 +21,8 @@ public sealed class AmmoCrate : MonoBehaviour
     PlayerCombat player;
     Camera view;
     bool aimedAt;
+
+    void Awake() => MedicNavigationBox.Register(gameObject);
 
     void Update()
     {

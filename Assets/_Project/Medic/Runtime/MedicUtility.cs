@@ -9,8 +9,8 @@ namespace Overgrowth.Medic
     {
         static float Unit(float value) => Math.Max(0f, Math.Min(1f, value));
 
-        public static bool ShouldDefend(int nearbyDrones, float playerHealthFraction, int droneThreshold, float criticalHealth) =>
-            nearbyDrones >= droneThreshold && playerHealthFraction > 0f && playerHealthFraction <= criticalHealth;
+        public static bool NeedsDefense(float playerHealthFraction, float criticalHealth) =>
+            playerHealthFraction > 0f && playerHealthFraction <= criticalHealth;
 
         public static float TreatmentAmount(float current, float maximum, float cap, float dose) =>
             current <= 0f ? 0f : Math.Max(0f, Math.Min(dose, maximum * Unit(cap) - current));
@@ -18,8 +18,7 @@ namespace Overgrowth.Medic
         public static float SupportDamage(float current, float maximum, float alreadyDealt)
         {
             float remainingBudget = maximum * 0.25f - alreadyDealt;
-            float aboveFloor = current - maximum * 0.5f;
-            return Math.Max(0f, Math.Min(Math.Min(5f, maximum * 0.05f), Math.Min(aboveFloor, remainingBudget)));
+            return Math.Max(0f, Math.Min(Math.Min(5f, maximum * 0.05f), Math.Min(current, remainingBudget)));
         }
 
         public static float Heal(float healthFraction, float pathDistance, float danger, bool available)

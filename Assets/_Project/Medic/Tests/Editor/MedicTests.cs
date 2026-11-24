@@ -32,23 +32,24 @@ public class MedicTests
     }
     [Test] public void FollowStopsWithinPersonalSpace()
     { Assert.Zero(MedicUtility.Follow(2, 3)); Assert.Greater(MedicUtility.Follow(10, 3), 0); }
-    [TestCase(2, 0.20f, false)]
-    [TestCase(3, 0.35f, true)]
-    [TestCase(3, 0.36f, false)]
-    [TestCase(3, 0f, false)]
-    public void SuppressionNeedsBothNearbyDronesAndCriticalHealth(int count, float health, bool defend)
+    [TestCase(0.20f, true)]
+    [TestCase(0.35f, true)]
+    [TestCase(0.36f, false)]
+    [TestCase(0f, false)]
+    public void DefenseNeedsCriticalPlayerHealth(float health, bool defend)
     {
-        Assert.AreEqual(defend, MedicUtility.ShouldDefend(count, health, 3, 0.35f));
+        Assert.AreEqual(defend, MedicUtility.NeedsDefense(health, 0.35f));
     }
 
     [Test]
-    public void SupportRespectsTreatmentCapAndNonlethalDamageBudget()
+    public void SupportRespectsTreatmentCapAndCanFinishWoundedTargetsWithinDamageBudget()
     {
         Assert.AreEqual(5f, MedicUtility.TreatmentAmount(70f, 100f, 0.75f, 25f));
         Assert.Zero(MedicUtility.TreatmentAmount(75f, 100f, 0.75f, 25f));
         Assert.AreEqual(5f, MedicUtility.SupportDamage(100f, 100f, 0f));
-        Assert.AreEqual(1f, MedicUtility.SupportDamage(51f, 100f, 0f));
-        Assert.Zero(MedicUtility.SupportDamage(50f, 100f, 0f));
+        Assert.AreEqual(3f, MedicUtility.SupportDamage(60f, 60f, 0f));
+        Assert.AreEqual(2f, MedicUtility.SupportDamage(2f, 100f, 0f));
+        Assert.AreEqual(1f, MedicUtility.SupportDamage(20f, 100f, 24f));
         Assert.Zero(MedicUtility.SupportDamage(100f, 100f, 25f));
     }
 
