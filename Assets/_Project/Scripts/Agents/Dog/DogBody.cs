@@ -43,6 +43,8 @@ public class DogBody : MonoBehaviour
     Vector3 lastKnown;
     string lastReason = "";
     bool asleep;
+    Health ownHealth;
+    float shotUntil = -1f;
 
     public bool IsAsleep => asleep;
 
@@ -52,6 +54,25 @@ public class DogBody : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponentInChildren<Animator>();
+        ownHealth = GetComponent<Health>();
+    }
+
+    void OnEnable()
+    {
+        if (ownHealth == null) ownHealth = GetComponent<Health>();
+        if (ownHealth != null) ownHealth.Damaged += OnShot;
+    }
+
+    void OnDisable()
+    {
+        if (ownHealth != null) ownHealth.Damaged -= OnShot;
+    }
+
+    // Being hurt wakes the dog and tells it where the attacker is for a few seconds.
+    void OnShot(float damage, Vector3 from)
+    {
+        asleep = false;
+        shotUntil = Time.time + 4f;
     }
 
     void Start()
@@ -104,6 +125,7 @@ public class DogBody : MonoBehaviour
             SelfPosition = transform.position,
             SelfHealth01 = 1f,
             CanSeePlayer = sees,
+            WasJustShot = Time.time < shotUntil,
             PlayerPosition = player.position,
             PlayerForward = player.forward,
             LastKnownPlayerPos = lastKnown,

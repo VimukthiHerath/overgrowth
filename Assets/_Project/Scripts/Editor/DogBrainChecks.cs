@@ -145,6 +145,14 @@ public static class DogBrainChecks
         SimulateWaterCrossing(2, true);
         SimulateWaterCrossing(3, true);
 
+        // Being shot makes the dog attack even without sight.
+        g = Open(30, 30);
+        brain = MakeBrain(g);
+        Percept shot = At(5, 5, 0f);
+        shot.WasJustShot = true;
+        a = brain.Decide(shot);
+        Check(a.Type == ActionType.Attack && brain.Mode == DogMode.Chase, "turns on attacker when shot");
+
         if (failures == 0) Debug.Log("DogBrainChecks: all checks passed.");
     }
 }
