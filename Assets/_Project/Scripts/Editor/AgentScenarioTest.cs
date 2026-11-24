@@ -31,6 +31,7 @@ public static class AgentScenarioTest
     static Vector3 guard1StartPos;
     static bool guardWalked, guardShot, vignetteSeen, guardFiredAtPlayer;
     static float playerMinHealth;
+    static GameObject droneGroup;
     static bool dogWoke, dogChased, dogBitPlayer, barkSeenInLog;
     static Vector3 barkFrom;
     static float guardBarkStart;
@@ -46,6 +47,10 @@ public static class AgentScenarioTest
         if (running) return;
         log.Clear();
         log.AppendLine("AgentScenarioTest");
+        // The drones' gunfire would alert the guard and muddy the guard checks, so this scenario runs without them.
+        // AgentDroneTest covers the drones, with the guard, dogs and medic present.
+        droneGroup = GameObject.Find("MemberC_ThreeDroneEncounter");
+        if (droneGroup != null) droneGroup.SetActive(false);
 
         var player = UnityEngine.Object.FindAnyObjectByType<PlayerMovement>();
         var playerHealth = player.GetComponent<Health>();
@@ -302,6 +307,7 @@ public static class AgentScenarioTest
         running = false;
         EditorApplication.update -= Tick;
         Time.captureDeltaTime = 0f;
+        if (droneGroup != null) droneGroup.SetActive(true);
         if (Application.isPlaying) EditorApplication.isPaused = false;
         Debug.Log(log.ToString());
     }
