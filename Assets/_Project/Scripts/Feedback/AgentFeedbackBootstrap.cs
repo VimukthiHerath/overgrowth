@@ -8,6 +8,8 @@ public static class AgentFeedbackBootstrap
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AddToDrones()
     {
+        AddToAgents();
+
         foreach (DroneAgentPilot drone in Object.FindObjectsByType<DroneAgentPilot>(FindObjectsInactive.Include))
         {
             GameObject go = drone.gameObject;
@@ -23,6 +25,23 @@ public static class AgentFeedbackBootstrap
             // The medic companion picks drones to suppress from MedicDroneTarget; it reads their shared Health.
             if (go.GetComponent<MedicDroneTarget>() == null) go.AddComponent<MedicDroneTarget>();
             bar.SetHeight(1.0f);
+            AddHitFeedback(go.GetComponent<Health>());
         }
+    }
+
+    // Every enemy agent (anything with Health that is not the player) gets hit sounds and a hit flash.
+    // Drones are handled first (they receive their Health above), so this runs again after them.
+    static void AddToAgents()
+    {
+        foreach (Health h in Object.FindObjectsByType<Health>(FindObjectsInactive.Include))
+            AddHitFeedback(h);
+    }
+
+    static void AddHitFeedback(Health h)
+    {
+        if (h.GetComponent<PlayerMovement>() != null || h.GetComponent<AgentHitFeedback>() != null) return;
+        var feedback = h.gameObject.AddComponent<AgentHitFeedback>();
+        bool metal = h.GetComponent<DogBody>() != null || h.GetComponent<DroneAgentPilot>() != null;
+        feedback.SetVoice(metal ? AgentHitFeedback.Voice.Metal : AgentHitFeedback.Voice.Body);
     }
 }
