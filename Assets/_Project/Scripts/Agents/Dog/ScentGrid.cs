@@ -80,7 +80,7 @@ public sealed class ScentGrid
 
     // Highest-scent neighbour within `radius` cells (Chebyshev ring search). Returns false if every cell
     // in range is no stronger than `above`. Ties are broken by the nearer cell.
-    public bool BestInRadius(int x, int z, int radius, float above, out int bx, out int bz)
+    public bool BestInRadius(int x, int z, int radius, float above, out int bx, out int bz, Func<int, int, bool> exclude = null)
     {
         bx = x; bz = z;
         float best = above;
@@ -90,6 +90,7 @@ public sealed class ScentGrid
         for (int dx = -radius; dx <= radius; dx++)
         {
             if (dx == 0 && dz == 0) continue;
+            if (exclude != null && exclude(x + dx, z + dz)) continue;   // e.g. a cell the NavMesh says cannot be reached
             float s = Get(x + dx, z + dz);
             float d = dx * dx + dz * dz;
             if (s > best || (found && s == best && s > above && d < bestDist))

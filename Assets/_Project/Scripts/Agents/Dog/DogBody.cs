@@ -55,6 +55,18 @@ public class DogBody : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponentInChildren<Animator>();
         ownHealth = GetComponent<Health>();
+        // The brain hands over a new nearby target every think tick; braking to a stop before each hop would make the
+        // dog crawl, so let it run through them.
+        agent.autoBraking = false;
+
+        // The NavMeshAgent is the only thing that should move the dog. A dynamic Rigidbody with gravity fights it:
+        // it keeps accelerating downwards while the agent holds the dog on the NavMesh, which made dogs stall.
+        var body = GetComponent<Rigidbody>();
+        if (body != null)
+        {
+            body.isKinematic = true;
+            body.useGravity = false;
+        }
     }
 
     void OnEnable()
@@ -115,8 +127,23 @@ public class DogBody : MonoBehaviour
         TryBite();
     }
 
+    // The last grid target we sent the NavMeshAgent to, so the next think tick can check it was reachable.
+    bool targetToCheck;
+    Vector3 checkedTarget;
+
+    void CheckLastTarget()
+    {
+        if (!targetToCheck || agent.pathPending) return;
+        targetToCheck = false;
+        float straight = Vector3.Distance(transform.position, checkedTarget);
+        bool unreachable = agent.pathStatus != NavMeshPathStatus.PathComplete ||
+                           (agent.hasPath && agent.remainingDistance > straight * 3f + 3f);   // a long way round a wall
+        if (unreachable) brain.RejectTarget(checkedTarget);
+    }
+
     void Think()
     {
+        CheckLastTarget();
         bool sees = CanSeePlayer();
         if (sees) { lastSeenTime = Time.time; lastKnown = player.position; }
 
@@ -144,6 +171,7 @@ public class DogBody : MonoBehaviour
             case ActionType.MoveTo:
                 agent.isStopped = false;
                 agent.SetDestination(action.Target);
+                if (action.Type == ActionType.MoveTo) { targetToCheck = true; checkedTarget = action.Target; }
                 break;
             case ActionType.Investigate:
             case ActionType.Idle:
