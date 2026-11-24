@@ -49,14 +49,13 @@ public static class AgentScenarioTest
         var playerHealth = player.GetComponent<Health>();
         var vignette = player.GetComponent<DamageVignette>();
         var guard1 = GameObject.Find("Guard_1");
-        var guard2 = GameObject.Find("Guard_2");
         var dog1 = GameObject.Find("RobotDog_1");
         var dog2 = GameObject.Find("RobotDog_2");
         var dogSpawn = GameObject.Find("DogSpawn");
 
         Pass(player != null && playerHealth != null, "player and health found");
         Pass(vignette != null, "damage vignette present on the player");
-        Pass(guard1 != null && guard2 != null, "two guards in the scene");
+        Pass(guard1 != null, "a guard in the scene");
         Pass(dog1 != null && dog2 != null, "two dogs in the scene");
         if (guard1 == null || dog1 == null) { Finish(); return; }
 
@@ -119,7 +118,7 @@ public static class AgentScenarioTest
                 OnStart = () =>
                 {
                     playerHealth.RestoreFull();
-                    guard1.SetActive(false); guard2.SetActive(false);   // keep this phase about the dogs
+                    guard1.SetActive(false);   // keep this phase about the dogs
                     Vector3 target = dogSpawn.transform.position + new Vector3(0f, 0.2f, -9f);
                     if (NavMesh.SamplePosition(target, out var hit, 4f, NavMesh.AllAreas)) target = hit.position + Vector3.up * 0.2f;
                     Teleport(player, target);
@@ -151,28 +150,28 @@ public static class AgentScenarioTest
                 Name = "damage and death", Seconds = 6f,
                 OnStart = () =>
                 {
-                    guard1.SetActive(true); guard2.SetActive(true);
-                    var h2 = guard2.GetComponent<Health>();
+                    guard1.SetActive(true);
+                    var h2 = guard1.GetComponent<Health>();
                     float before = h2.Current;
-                    h2.TakeDamage(30f, guard2.transform.position);
+                    h2.TakeDamage(30f, guard1.transform.position);
                     Pass(Mathf.Approximately(h2.Current, before - 30f), "guard health drops when hit");
                     var d2 = dog2.GetComponent<Health>();
                     d2.TakeDamage(20f, dog2.transform.position);
                     Pass(dog2.GetComponent<DogBody>().IsAsleep == false, "a hurt dog is awake");
                     dog1.GetComponent<Health>().TakeDamage(1000f, dog1.transform.position);
-                    guard2.GetComponent<Health>().TakeDamage(1000f, guard2.transform.position);
+                    guard1.GetComponent<Health>().TakeDamage(1000f, guard1.transform.position);
                 },
                 OnEnd = () =>
                 {
                     var death1 = dog1.GetComponent<AgentDeath>();
-                    var death2 = guard2.GetComponent<AgentDeath>();
+                    var death2 = guard1.GetComponent<AgentDeath>();
                     Pass(death1 != null && death1.IsDead, "dog death behaviour ran");
                     Pass(death2 != null && death2.IsDead, "guard death behaviour ran");
                     bool collidersOff = true;
                     foreach (var c in dog1.GetComponentsInChildren<Collider>()) if (c.enabled) collidersOff = false;
                     Pass(collidersOff, "a dead dog no longer blocks the player (colliders off)");
                     Pass(!dog1.GetComponent<DogBody>().enabled, "a dead dog's AI is switched off");
-                    Pass(!guard2.GetComponent<GuardAI>().enabled, "a dead guard's AI is switched off");
+                    Pass(!guard1.GetComponent<GuardAI>().enabled, "a dead guard's AI is switched off");
                     Pass(Mathf.Abs(Vector3.Angle(dog1.transform.up, Vector3.up)) > 45f, "a dead dog has fallen over");
                 }
             }

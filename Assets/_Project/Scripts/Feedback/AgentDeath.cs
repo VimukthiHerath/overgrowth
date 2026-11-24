@@ -49,10 +49,10 @@ public sealed class AgentDeath : MonoBehaviour
             animator.SetBool(aliveBoolParameter, false);
         else if (animator != null)
         {
-            animator.SetBool("isWalking", false);
-            animator.SetBool("isRunning", false);
-            animator.SetBool("isSniffing", false);
-            animator.SetBool("isShooting", false);
+            // Only touch parameters this controller actually has; each agent's animator is different.
+            foreach (string parameter in new[] { "isWalking", "isRunning", "isSniffing", "isShooting", "isLookingAround" })
+                if (HasParameter(animator, parameter))
+                    animator.SetBool(parameter, false);
         }
 
         // The corpse must not block the player's movement or shots.

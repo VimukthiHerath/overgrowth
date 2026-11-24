@@ -4,7 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Places two guards on the ground floor of Greybox with a navigation grid and patrol routes from the markers.
+// Places one guard on the ground floor of Greybox with a navigation grid and patrol routes from the markers.
 public static class GuardSetup
 {
     const string AgentPrefabPath = "Assets/_Project/Prefabs/GuardAgent.prefab";
@@ -79,7 +79,7 @@ public static class GuardSetup
         var player = Object.FindAnyObjectByType<PlayerMovement>();
 
         var parent = new GameObject("Guards");
-        int[][] routes = { new[] { 0, 1, 2, 3, 4 }, new[] { 3, 4, 0, 1, 2 } };
+        int[][] routes = { new[] { 0, 1, 2, 3, 4 } };   // one guard, as agreed with Shamim
         for (int i = 0; i < routes.Length; i++)
         {
             var guard = (GameObject)PrefabUtility.InstantiatePrefab(prefab, SceneManager.GetActiveScene());
@@ -101,6 +101,6 @@ public static class GuardSetup
 
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
-        Debug.Log("GuardSetup: placed 2 guards, grid built, " + points.Count + " patrol points.");
+        Debug.Log("GuardSetup: placed " + routes.Length + " guard(s), grid built, " + points.Count + " patrol points.");
     }
 }
