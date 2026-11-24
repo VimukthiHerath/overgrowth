@@ -15,6 +15,7 @@ public sealed class AgentDeath : MonoBehaviour
     [SerializeField, Min(0.1f)] float toppleSeconds = 0.7f;
     [SerializeField, Min(1f)] float removeAfterSeconds = 10f;
     [SerializeField] string aliveBoolParameter = "isAlive";
+    [SerializeField] string DyingTrigger = "Dying";
 
     Health health;
     Animator animator;
@@ -44,9 +45,12 @@ public sealed class AgentDeath : MonoBehaviour
         var navAgent = GetComponent<NavMeshAgent>();
         if (navAgent != null && navAgent.isOnNavMesh) { navAgent.isStopped = true; navAgent.enabled = false; }
 
-        bool hasDeathAnimation = animator != null && HasParameter(animator, aliveBoolParameter);
+        bool hasDeathAnimation = animator != null && HasParameter(animator, DyingTrigger);
         if (hasDeathAnimation)
+        {
             animator.SetBool(aliveBoolParameter, false);
+            animator.SetTrigger(DyingTrigger);
+        }
         else if (animator != null)
         {
             // Only touch parameters this controller actually has; each agent's animator is different.
