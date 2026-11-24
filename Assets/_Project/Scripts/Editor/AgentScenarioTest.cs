@@ -185,6 +185,50 @@ public static class AgentScenarioTest
         EditorApplication.update += Tick;
     }
 
+    // Instant check: can the player's weapon actually hit each agent? Uses the same ray logic as PlayerCombat.Fire
+    // (RaycastAll from the camera, ignore the player, nearest hit, then GetComponentInParent<Health>).
+    [MenuItem("Tools/Agents - Shootability Check (Play Mode)")]
+    public static void ShootabilityCheck()
+    {
+        if (!Application.isPlaying) { Debug.LogWarning("Enter Play mode first."); return; }
+        var sb = new StringBuilder("ShootabilityCheck\n");
+        var player = UnityEngine.Object.FindAnyObjectByType<PlayerMovement>();
+        var cam = player.GetComponentInChildren<Camera>();
+
+        var weapons = player.GetComponentsInChildren<HitscanWeapon>(true);
+        var targets = new List<(string name, Health health, float maxHealth)>();
+        foreach (var h in UnityEngine.Object.FindObjectsByType<Health>(FindObjectsInactive.Exclude))
+            if (h.GetComponent<PlayerMovement>() == null) targets.Add((h.name, h, h.Maximum));
+
+        foreach (var t in targets)
+        {
+            var col = t.health.GetComponentInChildren<Collider>();
+            if (col == null) { sb.AppendLine($"FAIL  {t.name}: no collider, cannot be shot"); continue; }
+            Vector3 aim = col.bounds.center;
+            bool landed = false;
+            string hitName = "nothing";
+            // Try from four sides: an agent standing beside a wall can only be hit from some directions.
+            foreach (Vector3 side in new[] { Vector3.back, Vector3.forward, Vector3.left, Vector3.right })
+            {
+                Vector3 from = aim + side * 5f;
+                RaycastHit? closest = null;
+                foreach (RaycastHit hit in Physics.RaycastAll(from, (aim - from).normalized, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (!hit.collider.transform.IsChildOf(player.transform) && (!closest.HasValue || hit.distance < closest.Value.distance))
+                        closest = hit;
+                if (!closest.HasValue) continue;
+                hitName = closest.Value.collider.name;
+                if (closest.Value.collider.GetComponentInParent<Health>() == t.health) { landed = true; break; }
+            }
+            sb.AppendLine($"{(landed ? "PASS" : "WARN")}  {t.name}: a ray from 5 m {(landed ? "lands on it" : "never reached it, last hit " + hitName)}");
+        }
+        foreach (var w in weapons)
+        {
+            float perShot = w.damage * w.pellets;
+            sb.AppendLine($"      {w.displayName}: {perShot:F0} damage per shot -> guard {Mathf.CeilToInt(100f / perShot)} shots, dog {Mathf.CeilToInt(60f / perShot)} shots, drone {Mathf.CeilToInt(40f / perShot)} shots");
+        }
+        Debug.Log(sb.ToString());
+    }
+
     static void Teleport(PlayerMovement player, Vector3 position)
     {
         var body = player.GetComponent<Rigidbody>();
