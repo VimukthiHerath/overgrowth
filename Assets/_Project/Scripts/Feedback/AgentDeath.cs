@@ -67,6 +67,7 @@ public sealed class AgentDeath : MonoBehaviour
         if (body != null && !body.isKinematic) { body.linearVelocity = Vector3.zero; body.isKinematic = true; }
 
         StartCoroutine(flying ? Fall() : Topple(!hasDeathAnimation));
+        if (hasDeathAnimation) StartCoroutine(FreezeOnLastFrame());
         Destroy(gameObject, removeAfterSeconds);
     }
 
@@ -93,6 +94,38 @@ public sealed class AgentDeath : MonoBehaviour
         transform.rotation = to;
     }
 
+    // The pivot is not the bottom of the model, and the dead-drone animation can move parts down, so measure the real
+    // lowest point of the renderers for a while after landing and lift the body until it rests on the floor.
+    IEnumerator SettleOnFloor(float floorY)
+    {
+        for (float t = 0f; t < 2.5f; t += Time.deltaTime)
+        {
+            float lowest = float.MaxValue;
+            foreach (Renderer r in GetComponentsInChildren<Renderer>())
+                if (r.enabled) lowest = Mathf.Min(lowest, r.bounds.min.y);
+            if (lowest < floorY + 0.03f && lowest != float.MaxValue)
+                transform.position += Vector3.up * (floorY + 0.03f - lowest);
+            yield return null;
+        }
+    }
+
+    // A death animation should play once and hold its last pose, even if the clip was authored to loop.
+    IEnumerator FreezeOnLastFrame()
+    {
+        if (animator == null) yield break;
+        for (float t = 0f; t < 10f; t += Time.deltaTime)
+        {
+            AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+            bool dyingState = info.IsName("DogDying") || info.IsName("GuardDying") || info.IsName("Dying") || info.IsName("DeadDrone");
+            if (dyingState && info.normalizedTime >= 0.98f)
+            {
+                animator.speed = 0f;
+                yield break;
+            }
+            yield return null;
+        }
+    }
+
     IEnumerator Fall()
     {
         float speed = 0f;
@@ -104,6 +137,7 @@ public sealed class AgentDeath : MonoBehaviour
                     ~0, QueryTriggerInteraction.Ignore))
             {
                 transform.position = hit.point + Vector3.up * 0.1f;
+                yield return SettleOnFloor(hit.point.y);
                 yield break;
             }
             transform.position += step;

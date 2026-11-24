@@ -61,6 +61,8 @@ public static class AgentAnimationCheck
         medic = UnityEngine.Object.FindAnyObjectByType<MedicAgent>();
         medicDriver = medic != null ? medic.GetComponent<MedicAnimationDriver>() : null;
         droneGroup = GameObject.Find("MemberC_ThreeDroneEncounter");
+        var encounter = UnityEngine.Object.FindAnyObjectByType<DroneEncounter>();
+        if (encounter != null && !encounter.Activated) encounter.Activate();   // drones wake at the atrium now, so wake them for this check
         foreach (var d in UnityEngine.Object.FindObjectsByType<DroneAgentPilot>(FindObjectsInactive.Include))
             if (d.gameObject.activeInHierarchy) { drone = d; break; }
 
@@ -152,6 +154,19 @@ public static class AgentAnimationCheck
             if (drone != null) Pass(Saw("drone", "DeadDrone"), "drone plays its dead state");
             else log.AppendLine("      (no active drone in the scene, drone death animation not checked)");
             Pass(dog1.GetComponent<AgentDeath>().IsDead && guard.GetComponent<AgentDeath>().IsDead, "dog and guard death behaviour ran");
+            var dogAnimator = AnimatorOf(dog1);
+            Pass(dogAnimator != null && dogAnimator.speed == 0f, "the dog's dying animation holds its last pose instead of looping");
+            if (drone != null)
+            {
+                float lowest = float.MaxValue;
+                foreach (var r in drone.GetComponentsInChildren<Renderer>()) if (r.enabled) lowest = Mathf.Min(lowest, r.bounds.min.y);
+                if (Physics.Raycast(new Vector3(drone.transform.position.x, lowest + 0.3f, drone.transform.position.z), Vector3.down, out var floorHit, 3f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    float gap = lowest - floorHit.point.y;
+                    Pass(gap > -0.06f && gap < 0.2f, $"the dead drone rests on the floor, not sunk into it (gap {gap:F2} m)");
+                }
+                else log.AppendLine("      (no floor found under the dead drone)");
+            }
             // A dog with a death animation must not also be tipped over by the fallback.
             Pass(Vector3.Angle(dog1.transform.up, Vector3.up) < 30f, "dog did not topple over on top of its animation");
             Finish();
