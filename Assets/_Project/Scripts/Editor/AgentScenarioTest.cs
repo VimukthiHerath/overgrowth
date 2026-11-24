@@ -31,13 +31,10 @@ public static class AgentScenarioTest
     static Vector3 guard1StartPos;
     static bool guardWalked, guardShot, vignetteSeen, guardFiredAtPlayer;
     static float playerMinHealth;
+    static GameObject droneGroup;
     static bool dogWoke, dogChased, dogBitPlayer, barkSeenInLog;
     static Vector3 barkFrom;
     static float guardBarkStart;
-    static void WatchLog(string text, string stack, LogType type)
-    {
-        if (text.Contains("[Guard_1]") && text.Contains("Investigate")) barkSeenInLog = true;
-    }
     static float dogMinDistance;
 
     static void Pass(bool ok, string text) => log.AppendLine((ok ? "PASS  " : "FAIL  ") + text);
@@ -50,6 +47,10 @@ public static class AgentScenarioTest
         if (running) return;
         log.Clear();
         log.AppendLine("AgentScenarioTest");
+        // The drones' gunfire would alert the guard and muddy the guard checks, so this scenario runs without them.
+        // AgentDroneTest covers the drones, with the guard, dogs and medic present.
+        droneGroup = GameObject.Find("MemberC_ThreeDroneEncounter");
+        if (droneGroup != null) droneGroup.SetActive(false);
 
         var player = UnityEngine.Object.FindAnyObjectByType<PlayerMovement>();
         var playerHealth = player.GetComponent<Health>();
@@ -83,7 +84,7 @@ public static class AgentScenarioTest
             new Phase
             {
                 Name = "guards patrol (player far away)", Seconds = 25f,
-                OnStart = () => Teleport(player, new Vector3(25f, 0.3f, 3f)),
+                OnStart = () => Teleport(player, FarAway()),
                 OnTick = () =>
                 {
                     guard1MaxMoved = Mathf.Max(guard1MaxMoved, Vector3.Distance(guard1.transform.position, guard1StartPos));
@@ -101,9 +102,8 @@ public static class AgentScenarioTest
                 Name = "guard hears a dog bark", Seconds = 6f,
                 OnStart = () =>
                 {
-                    Teleport(player, new Vector3(25f, 0.3f, 3f));
+                    Teleport(player, FarAway());
                     barkSeenInLog = false;
-                    Application.logMessageReceived += WatchLog;
                     // The loudest-possible alert from a patrol point other than the one the guard is standing at.
                     Vector3 spot = guard1.transform.position;
                     float best = 0f;
@@ -116,9 +116,12 @@ public static class AgentScenarioTest
                     guardBarkStart = Vector3.Distance(guard1.transform.position, spot);
                     SoundBus.Publish(new SoundEvent { Position = spot, Loudness = 0.8f, Time = Time.time, Kind = SoundKind.Alert, Source = Team.Security });
                 },
+                OnTick = () =>
+                {
+                    if (guard1.GetComponent<GuardAI>().CurrentActionName == "Investigate") barkSeenInLog = true;
+                },
                 OnEnd = () =>
                 {
-                    Application.logMessageReceived -= WatchLog;
                     Pass(barkSeenInLog, "guard switches to investigating when a dog's bark reaches it");
                     Note($"sound was {guardBarkStart:F1} m away at {barkFrom}");
                 }
@@ -258,9 +261,16 @@ public static class AgentScenarioTest
         foreach (var w in weapons)
         {
             float perShot = w.damage * w.pellets;
-            sb.AppendLine($"      {w.displayName}: {perShot:F0} damage per shot -> guard {Mathf.CeilToInt(100f / perShot)} shots, dog {Mathf.CeilToInt(60f / perShot)} shots, drone {Mathf.CeilToInt(40f / perShot)} shots");
+            sb.AppendLine($"      {w.displayName}: {perShot:F0} damage per shot -> guard {Mathf.CeilToInt(100f / perShot)} shots, dog {Mathf.CeilToInt(100f / perShot)} shots, drone {Mathf.CeilToInt(60f / perShot)} shots");
         }
         Debug.Log(sb.ToString());
+    }
+
+    // Upstairs in the labs: far from the guard and its sight, and above the dogs' wake height.
+    static Vector3 FarAway()
+    {
+        var spot = GameObject.Find("Markers/HideSpots/HideSpot_01");
+        return (spot != null ? spot.transform.position : new Vector3(14f, 4.6f, 48f)) + Vector3.up * 0.3f;
     }
 
     static void Teleport(PlayerMovement player, Vector3 position)
@@ -281,6 +291,9 @@ public static class AgentScenarioTest
     {
         if (!running) return;
         if (!Application.isPlaying) { Finish(); return; }
+        // The lose screen freezes time when the player dies; the tests want the world to keep running.
+        var flow = UnityEngine.Object.FindAnyObjectByType<GameFlow>();
+        if (flow != null && flow.Current != GameFlow.State.Playing) flow.ResetForTest();
 
         // One game frame per editor update, so the run is as fast as the editor can step.
         phases[index].OnTick?.Invoke();
@@ -301,6 +314,7 @@ public static class AgentScenarioTest
         running = false;
         EditorApplication.update -= Tick;
         Time.captureDeltaTime = 0f;
+        if (droneGroup != null) droneGroup.SetActive(true);
         if (Application.isPlaying) EditorApplication.isPaused = false;
         Debug.Log(log.ToString());
     }

@@ -24,7 +24,7 @@ Files: `ScentGrid.cs` (plain C# field), `ScentMap.cs` (Unity wrapper and heat-ma
 
 ## How it is split
 
-Brain is plain C#: no scene lookups. It gets a percept (the shared `Percept`) plus the scent grid and two cell/world converters, and returns an `AgentAction`. Body thinks about 4 times a second, builds the percept, executes the action with the NavMeshAgent, sets `isWalking` and `isSniffing`, and bites within 1.6 m (8 damage every 1.2 s per dog).
+Brain is plain C#: no scene lookups. It gets a percept (the shared `Percept`) plus the scent grid and two cell/world converters, and returns an `AgentAction`. Body thinks about 4 times a second, builds the percept, executes the action with the NavMeshAgent, sets `isWalking` and `isSniffing`, and bites within 1.6 m (6 damage every 1.3 s per dog, 100 health).
 
 ## Checks
 

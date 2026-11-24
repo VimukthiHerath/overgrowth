@@ -49,6 +49,9 @@ public static class AgentDroneTest
     {
         if (!running) return;
         if (!Application.isPlaying) { Finish(); return; }
+        // The lose screen freezes time when the player dies; the tests want the world to keep running.
+        var flow = Object.FindAnyObjectByType<GameFlow>();
+        if (flow != null && flow.Current != GameFlow.State.Playing) flow.ResetForTest();
         frame++;
         if (playerHealth != null)
         {

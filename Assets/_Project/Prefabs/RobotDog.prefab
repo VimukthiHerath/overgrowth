@@ -162,7 +162,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b59146378a840529ecb1616a41fc1fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
-  maxHealth: 60
+  maxHealth: 100
 --- !u!114 &8510757113815774717
 MonoBehaviour:
   m_ObjectHideFlags: 0
