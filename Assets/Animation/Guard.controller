@@ -42,9 +42,9 @@ AnimatorStateTransition:
   m_Mute: 0
   m_IsExit: 0
   serializedVersion: 3
-  m_TransitionDuration: 0.080995955
+  m_TransitionDuration: 0.018579306
   m_TransitionOffset: 0
-  m_ExitTime: 0.0000000057712306
+  m_ExitTime: 0.00000000587076
   m_HasExitTime: 0
   m_HasFixedDuration: 1
   m_InterruptionSource: 0
@@ -156,10 +156,10 @@ AnimatorStateTransition:
   m_Mute: 0
   m_IsExit: 0
   serializedVersion: 3
-  m_TransitionDuration: 0.25
+  m_TransitionDuration: 0.22400062
   m_TransitionOffset: 0
-  m_ExitTime: 0.78571427
-  m_HasExitTime: 1
+  m_ExitTime: 0
+  m_HasExitTime: 0
   m_HasFixedDuration: 1
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
@@ -181,9 +181,9 @@ AnimatorStateTransition:
   m_Mute: 0
   m_IsExit: 0
   serializedVersion: 3
-  m_TransitionDuration: 0.045400713
+  m_TransitionDuration: 0.02342146
   m_TransitionOffset: 0
-  m_ExitTime: 0.005110239
+  m_ExitTime: 0.0029291662
   m_HasExitTime: 0
   m_HasFixedDuration: 1
   m_InterruptionSource: 0
@@ -206,10 +206,10 @@ AnimatorStateMachine:
     m_Position: {x: 590, y: -10, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 8690876856437047906}
-    m_Position: {x: 580, y: 140, z: 0}
+    m_Position: {x: 520, y: 130, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 8722633967190485743}
-    m_Position: {x: 480, y: 300, z: 0}
+    m_Position: {x: 670, y: 270, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 4008006165221062091}
     m_Position: {x: 320, y: 160, z: 0}
@@ -339,9 +339,9 @@ AnimatorStateTransition:
   m_Mute: 0
   m_IsExit: 0
   serializedVersion: 3
-  m_TransitionDuration: 1.3161998
+  m_TransitionDuration: 0.12128421
   m_TransitionOffset: 0
-  m_ExitTime: 0.0000000016319062
+  m_ExitTime: 0.0000000010331389
   m_HasExitTime: 0
   m_HasFixedDuration: 1
   m_InterruptionSource: 0

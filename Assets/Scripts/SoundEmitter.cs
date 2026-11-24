@@ -16,7 +16,7 @@ public class SoundEmitter : MonoBehaviour
 
     void OnClick()
     {
-        SoundBus.EmitSound(transform.position, 1.0f);
+        SoundBusWithPosition.EmitSound(transform.position, 1.0f);
         Debug.Log("Player clicked! Emitted loud sound.");
     }
 }

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public static class SoundBus
+public static class SoundBusWithPosition
 {
     // Event: Position of sound, Loudness (0 to 1)
     public static event System.Action<Vector3, float> OnSoundEmitted;
