@@ -11,6 +11,8 @@ public static class AgentDroneTest
     static int frame;
     static DroneAgentPilot[] drones;
     static float startY;
+    static Vector3[] firstPositions;
+    static float[] travelled;
     static Health playerHealth;
     static float lowestHealth;
     static bool vignetteSeen;
@@ -53,11 +55,23 @@ public static class AgentDroneTest
         var flow = Object.FindAnyObjectByType<GameFlow>();
         if (flow != null && flow.Current != GameFlow.State.Playing) flow.ResetForTest();
         frame++;
+        if (frame == 1)
+        {
+            firstPositions = new Vector3[drones.Length];
+            travelled = new float[drones.Length];
+            for (int i = 0; i < drones.Length; i++) firstPositions[i] = drones[i].transform.position;
+        }
+        if (frame > 1 && frame < 450)
+            for (int i = 0; i < drones.Length; i++)
+                travelled[i] = Mathf.Max(travelled[i], Vector3.Distance(firstPositions[i], drones[i].transform.position));
         if (playerHealth != null)
         {
             lowestHealth = Mathf.Min(lowestHealth, playerHealth.Current);
             if (vignette != null && vignette.LastAlpha > 0.1f) vignetteSeen = true;
         }
+        if (frame == 449)
+            for (int i = 0; i < drones.Length; i++)
+                Pass(travelled[i] > 1f, $"{drones[i].name} patrols (moved up to {travelled[i]:F1} m from its start; status: {drones[i].Status})");
         if (frame == 450) // 15 s with the player standing at the start, inside the entrance drone's sector
         {
             Pass(playerHealth != null && lowestHealth < playerHealth.Maximum, $"a drone shoots the player when it tracks them (lowest health {lowestHealth:F0})");
