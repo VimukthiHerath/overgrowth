@@ -55,11 +55,12 @@ public sealed class DogBrain : IAgentBrain
     public AgentAction Decide(in Percept p)
     {
         // Eyes beat nose: a visible player is chased directly.
-        if (p.CanSeePlayer)
+        // Being shot also counts: the dog turns on whoever hurt it, even if it cannot see them yet.
+        if (p.CanSeePlayer || p.WasJustShot)
         {
             Reset();
             Mode = DogMode.Chase;
-            return new AgentAction { Type = ActionType.Attack, Target = p.PlayerPosition, Reason = "sees player" };
+            return new AgentAction { Type = ActionType.Attack, Target = p.PlayerPosition, Reason = p.CanSeePlayer ? "sees player" : "was shot, turning on attacker" };
         }
 
         Vector2Int self = toCell(p.SelfPosition);

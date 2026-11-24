@@ -6,6 +6,8 @@ public sealed class Health : MonoBehaviour
     [SerializeField, Min(1)] float maxHealth = 100f;
 
     public event Action Died;
+    // Raised after every hit that lands, with the damage dealt and where it came from (for HUD/vignette/health bars).
+    public event Action<float, Vector3> Damaged;
     public float Current { get; private set; }
     public float Maximum => maxHealth;
     public float Health01 => Mathf.Clamp01(Current / maxHealth);
@@ -19,6 +21,7 @@ public sealed class Health : MonoBehaviour
             return;
 
         Current = Mathf.Max(0f, Current - damage);
+        Damaged?.Invoke(damage, hitPoint);
         if (!IsAlive)
             Died?.Invoke();
     }
