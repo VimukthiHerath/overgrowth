@@ -9,13 +9,9 @@ public class KillPlane : MonoBehaviour
         var player = other.GetComponentInParent<PlayerMovement>();
         if (player == null || respawnPoint == null) return;
 
-        var rb = player.GetComponent<Rigidbody>();
-        if (rb != null)
-        {
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-            rb.position = respawnPoint.position;
-        }
-        player.transform.position = respawnPoint.position;
+        if (player.TryGetComponent<PlayerCombat>(out var combat) && combat.isActiveAndEnabled)
+            combat.Respawn(respawnPoint);
+        else
+            player.RespawnAt(respawnPoint);
     }
 }
