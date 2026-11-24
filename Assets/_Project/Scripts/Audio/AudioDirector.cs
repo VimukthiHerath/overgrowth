@@ -14,6 +14,9 @@ public sealed class AudioDirector : MonoBehaviour
     [SerializeField, Range(0f, 1f)] float tensionVolume = 0.38f;
     [SerializeField, Min(0.1f)] float stride = 1.7f;               // metres between footsteps
 
+    // Background sound is off by default: it was distracting. Set true to bring the soundscape back.
+    public static bool PlayBackground = false;
+
     public float Tension { get; private set; }
     public int Steps { get; private set; }
     public bool Muted { get; private set; }
@@ -64,6 +67,10 @@ public sealed class AudioDirector : MonoBehaviour
         }
         flow = Object.FindAnyObjectByType<GameFlow>();
         scent = Object.FindAnyObjectByType<ScentMap>();
+
+        // No background music, ambience or loops: only sounds that answer something the player or an enemy does.
+        // (The sound recipes remain in GameAudio, but nothing plays them continuously.)
+        if (!PlayBackground) { nextOneShot = float.MaxValue; RefreshAgents(); return; }
 
         ambience = GameAudio.Loop(gameObject, "ambience", ambienceVolume, false);
         calm = GameAudio.Loop(gameObject, "musicCalm", musicVolume, false);
@@ -131,10 +138,13 @@ public sealed class AudioDirector : MonoBehaviour
         HandleGameState();
         if (flow != null && flow.Current != GameFlow.State.Playing) return;
 
-        UpdateTension();
-        UpdateHeartbeat();
+        if (PlayBackground)
+        {
+            UpdateTension();
+            UpdateHeartbeat();
+            UpdateOneShots();
+        }
         UpdateFootsteps();
-        UpdateOneShots();
     }
 
     void HandleKeys()
@@ -157,14 +167,14 @@ public sealed class AudioDirector : MonoBehaviour
         AudioListener.pause = state == GameFlow.State.Paused || endScreen;
         if (endScreen)
         {
-            tension.volume = 0f;
-            calm.volume = 0f;
+            if (tension != null) tension.volume = 0f;
+            if (calm != null) calm.volume = 0f;
             GameAudio.Play2D(state == GameFlow.State.Won ? "win" : "lose", 1f, 1f, true);
         }
         else if (state == GameFlow.State.Playing || state == GameFlow.State.Title)
         {
             AudioListener.pause = false;
-            calm.volume = musicVolume;
+            if (calm != null) calm.volume = musicVolume;
         }
         lastState = state;
     }

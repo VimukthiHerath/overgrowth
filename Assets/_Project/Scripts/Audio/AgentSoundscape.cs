@@ -77,7 +77,7 @@ public sealed class AgentSoundscape : MonoBehaviour
 
     void Start()
     {
-        if (kind == Kind.Drone) hum = GameAudio.Loop(gameObject, "droneHum", 0.55f, true, 22f);
+        if (kind == Kind.Drone && AudioDirector.PlayBackground) hum = GameAudio.Loop(gameObject, "droneHum", 0.55f, true, 22f);
         if (medic != null) { lastTreatments = medic.TreatmentsGiven; lastShots = medic.SupportShots; }
     }
 

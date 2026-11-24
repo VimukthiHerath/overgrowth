@@ -62,13 +62,21 @@ public sealed class DroneGunfire : MonoBehaviour
             !(Physics.Raycast(muzzle, to.normalized, out RaycastHit hit, to.magnitude, ~0, QueryTriggerInteraction.Ignore) &&
               !hit.transform.IsChildOf(player));
 
-        if (!clear) { trackingSince = -1f; return; }
+        // A drone the player cannot see must not shoot: it has to be in front of the camera.
+        if (clear && (!GameFlow.EnemiesMayAttack || !InPlayerView(transform.position))) clear = false;
+
+        if (!clear) { trackingSince = -1f; if (bolt != null && !firing) bolt.enabled = false; return; }
         if (trackingSince < 0f)
         {
             trackingSince = Time.time;
             GameAudio.PlayAt("lockOn", muzzle, 0.9f, 26f);   // the warning beep before it fires
         }
-        if (Time.time - trackingSince < lockOnSeconds || Time.time < nextShot) return;
+        if (Time.time - trackingSince < lockOnSeconds)
+        {
+            ShowAim(muzzle, target);   // a thin red laser while it locks on, so the warning is visible
+            return;
+        }
+        if (Time.time < nextShot) return;
 
         nextShot = Time.time + secondsBetweenShots;
         GameAudio.PlayAt("zap", muzzle, 1f, 40f);
@@ -85,8 +93,48 @@ public sealed class DroneGunfire : MonoBehaviour
         StartCoroutine(ShowBolt(muzzle, hitPlayer ? target : target + Random.insideUnitSphere * 0.8f));
     }
 
+    bool firing;
+    Camera view;
+
+    bool InPlayerView(Vector3 world)
+    {
+        if (view == null) view = player.GetComponentInChildren<Camera>();
+        if (view == null) return true;
+        Vector3 v = view.WorldToViewportPoint(world);
+        return v.z > 0f && v.x > -0.05f && v.x < 1.05f && v.y > -0.05f && v.y < 1.05f;
+    }
+
+    void EnsureBolt()
+    {
+        if (bolt != null) return;
+        bolt = new GameObject("DroneBolt").AddComponent<LineRenderer>();
+        bolt.transform.SetParent(transform, false);
+        bolt.useWorldSpace = true;
+        bolt.positionCount = 2;
+        bolt.startWidth = 0.05f;
+        bolt.endWidth = 0.02f;
+        if (boltMaterial == null)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            boltMaterial = new Material(shader) { color = new Color(1f, 0.15f, 0.1f) };
+        }
+        bolt.sharedMaterial = boltMaterial;
+    }
+
+    void ShowAim(Vector3 from, Vector3 to)
+    {
+        EnsureBolt();
+        bolt.startWidth = 0.015f; bolt.endWidth = 0.015f;
+        bolt.SetPosition(0, from);
+        bolt.SetPosition(1, to);
+        bolt.enabled = true;
+    }
+
     IEnumerator ShowBolt(Vector3 from, Vector3 to)
     {
+        firing = true;
+        EnsureBolt();
+        bolt.startWidth = 0.05f; bolt.endWidth = 0.02f;
         if (bolt == null)
         {
             bolt = new GameObject("DroneBolt").AddComponent<LineRenderer>();
@@ -107,6 +155,7 @@ public sealed class DroneGunfire : MonoBehaviour
         bolt.enabled = true;
         yield return new WaitForSeconds(0.08f);
         if (bolt != null) bolt.enabled = false;
+        firing = false;
     }
 
     void OnDestroy()

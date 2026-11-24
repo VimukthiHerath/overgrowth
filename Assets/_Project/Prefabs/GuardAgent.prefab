@@ -1253,7 +1253,7 @@ MonoBehaviour:
   closeHitChance: 0.8
   farHitChance: 0.25
   muzzleHeight: 1.4
-  shotSound: {fileID: 8300000, guid: 723cf38dbedd48b4a9336ecf6c197b22, type: 3}
+  shotSound: {fileID: 0}
 --- !u!1 &4457077108002682412
 GameObject:
   m_ObjectHideFlags: 0

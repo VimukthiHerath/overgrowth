@@ -11,6 +11,10 @@ public sealed class GameFlow : MonoBehaviour
     [SerializeField, Min(0.5f)] float winRadius = 3f;
     [SerializeField, Min(0.5f)] float winHeight = 3f;
 
+    public static GameFlow Instance { get; private set; }
+    // Spawn protection: nothing shoots, bites or locks on for the first seconds, so the player can look around.
+    public const float GraceSeconds = 15f;
+    public static bool EnemiesMayAttack => Instance == null || Instance.Elapsed >= GraceSeconds;
     public State Current { get; private set; } = State.Playing;
     // After a restart the player has already seen the title, so go straight back into the game.
     static bool skipTitleOnce;
@@ -35,6 +39,7 @@ public sealed class GameFlow : MonoBehaviour
 
     void Start()
     {
+        Instance = this;
         var movement = Object.FindAnyObjectByType<PlayerMovement>();
         if (movement != null)
         {

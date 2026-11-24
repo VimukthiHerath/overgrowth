@@ -26,7 +26,7 @@ public class DogBody : MonoBehaviour
     [Header("Wake-up")]
     [Tooltip("Dogs sleep in the kennel until the player reaches the lower level.")]
     [SerializeField] bool startAsleep = true;
-    [SerializeField, Min(0.5f)] float wakeHeightAbove = 0.5f;
+    [SerializeField, Min(2f)] float wakeDistance = 16f;
 
     [Header("Debug")]
     [SerializeField] bool showPanel = true;
@@ -117,7 +117,10 @@ public class DogBody : MonoBehaviour
         if (asleep)
         {
             // The player's height relative to the kennel floor decides when the lower level wakes up.
-            if (player.position.y <= transform.position.y + wakeHeightAbove) asleep = false;
+            // Wake when the player comes close on the dogs' level (not by height: the player's pivot sits above the floor).
+            Vector3 away = player.position - transform.position;
+            bool nearby = new Vector2(away.x, away.z).magnitude < wakeDistance && away.y < 3.5f;
+            if (nearby) asleep = false;
             else
             {
                 if (animator != null)
@@ -231,7 +234,7 @@ public class DogBody : MonoBehaviour
 
     void TryBite()
     {
-        if (playerHealth == null || !playerHealth.IsAlive || Time.time < nextBite) return;
+        if (playerHealth == null || !playerHealth.IsAlive || Time.time < nextBite || !GameFlow.EnemiesMayAttack) return;
         if ((player.position - transform.position).magnitude > biteRange) return;
         nextBite = Time.time + biteCooldown;
         LastBiteTime = Time.time;

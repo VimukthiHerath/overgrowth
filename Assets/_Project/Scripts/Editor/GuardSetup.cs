@@ -79,7 +79,7 @@ public static class GuardSetup
         var player = Object.FindAnyObjectByType<PlayerMovement>();
 
         var parent = new GameObject("Guards");
-        int[][] routes = { new[] { 0, 1, 2, 3, 4 } };   // one guard, as agreed with Shamim
+        int[][] routes = { new[] { 3, 4, 0, 1, 2 } };   // start at the atrium's north, far from the spawn   // one guard, as agreed with Shamim
         for (int i = 0; i < routes.Length; i++)
         {
             var guard = (GameObject)PrefabUtility.InstantiatePrefab(prefab, SceneManager.GetActiveScene());
