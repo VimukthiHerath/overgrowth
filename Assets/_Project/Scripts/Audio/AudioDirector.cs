@@ -230,6 +230,11 @@ public sealed class AudioDirector : MonoBehaviour
         stepDistance = 0f;
         Steps++;
 
+        // Footsteps carry. Guards that are close enough hear them and come to investigate, so taking another route does not
+        // make the player invisible. (Not during the spawn grace period.)
+        if (GameFlow.EnemiesMayAttack)
+            SoundBus.Publish(new SoundEvent { Position = pos, Loudness = 0.5f, Time = Time.time, Kind = SoundKind.Noise, Source = Team.Player });
+
         bool inWater = scent != null && scent.IsWaterAt(pos);
         bool metal = pos.y > 3.5f;
         stepAlternate = 1 - stepAlternate;

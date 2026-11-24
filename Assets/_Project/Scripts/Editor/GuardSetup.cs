@@ -90,6 +90,7 @@ public static class GuardSetup
 
             var ai = guard.GetComponent<GuardAI>();
             var so = new SerializedObject(ai);
+            so.FindProperty("hearingRange").floatValue = 18f;   // hears footsteps and shots within 18 m
             so.FindProperty("navGrid").objectReferenceValue = grid;
             so.FindProperty("playerTransform").objectReferenceValue = player != null ? player.transform : null;
             var list = so.FindProperty("patrolPoints");
