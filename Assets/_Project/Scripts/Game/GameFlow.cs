@@ -6,12 +6,19 @@ using UnityEngine.SceneManagement;
 // Added to the scene automatically when it contains Markers/Spawns/ReactorGoal, so it needs no scene edits.
 public sealed class GameFlow : MonoBehaviour
 {
-    public enum State { Playing, Won, Lost, Paused }
+    public enum State { Title, Playing, Won, Lost, Paused }
 
     [SerializeField, Min(0.5f)] float winRadius = 3f;
     [SerializeField, Min(0.5f)] float winHeight = 3f;
 
+    public static GameFlow Instance { get; private set; }
+    // Spawn protection: nothing shoots, bites or locks on for the first seconds, so the player can look around.
+    public const float GraceSeconds = 15f;
+    public static bool EnemiesMayAttack => Instance == null || Instance.Elapsed >= GraceSeconds;
     public State Current { get; private set; } = State.Playing;
+    // After a restart the player has already seen the title, so go straight back into the game.
+    static bool skipTitleOnce;
+    [SerializeField] bool showTitle = true;
     public int Deaths { get; private set; }
     public int Kills { get; private set; }
     public float Elapsed { get; private set; }
@@ -32,6 +39,7 @@ public sealed class GameFlow : MonoBehaviour
 
     void Start()
     {
+        Instance = this;
         var movement = Object.FindAnyObjectByType<PlayerMovement>();
         if (movement != null)
         {
@@ -42,6 +50,8 @@ public sealed class GameFlow : MonoBehaviour
         if (playerHealth != null) playerHealth.Died += OnPlayerDied;
         Time.timeScale = 1f;
         MakeBeacon();
+        if (showTitle && !skipTitleOnce) SetState(State.Title);
+        skipTitleOnce = false;
     }
 
     void OnDestroy()
@@ -73,7 +83,12 @@ public sealed class GameFlow : MonoBehaviour
 
     void Update()
     {
-        if (Current == State.Playing || Current == State.Paused)
+        if (Current == State.Title)
+        {
+            if (Keyboard.current != null && (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame))
+                BeginGame();
+        }
+        else if (Current == State.Playing || Current == State.Paused)
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 SetState(Current == State.Paused ? State.Playing : State.Paused);
@@ -118,9 +133,16 @@ public sealed class GameFlow : MonoBehaviour
         Cursor.visible = frozen;
     }
 
+    void BeginGame()
+    {
+        GameAudio.Play2D("start", 1f, 1f, true);
+        SetState(State.Playing);
+    }
+
     public void Restart()
     {
         Time.timeScale = 1f;
+        skipTitleOnce = true;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0
             ? SceneManager.GetActiveScene().buildIndex
             : 0);
@@ -147,6 +169,11 @@ public sealed class GameFlow : MonoBehaviour
             DrawObjective();
             return;
         }
+        if (Current == State.Title)
+        {
+            DrawTitle();
+            return;
+        }
 
         Color old = GUI.color;
         Color tint = Current == State.Won ? new Color(0f, 0.25f, 0.1f, 0.8f)
@@ -164,17 +191,52 @@ public sealed class GameFlow : MonoBehaviour
                 $"Time {Mathf.FloorToInt(Elapsed / 60f):00}:{Mathf.FloorToInt(Elapsed % 60f):00}    Enemies down {Kills}    Deaths {Deaths}", body);
 
         if (Current == State.Paused && GUI.Button(new Rect(cx - 110, cy - 20, 220, 40), "Resume  (Esc)"))
+        {
+            GameAudio.Play2D("click", 1f, 1f, true);
             SetState(State.Playing);
+        }
         if (GUI.Button(new Rect(cx - 110, cy + (Current == State.Paused ? 30 : -10), 220, 40), "Restart  (R)"))
+        {
+            GameAudio.Play2D("click", 1f, 1f, true);
             Restart();
+        }
         if (GUI.Button(new Rect(cx - 110, cy + (Current == State.Paused ? 80 : 40), 220, 40), "Quit"))
         {
+            GameAudio.Play2D("click", 1f, 1f, true);
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
             Application.Quit();
 #endif
         }
+        GUI.color = old;
+    }
+
+    void DrawTitle()
+    {
+        Color old = GUI.color;
+        GUI.color = new Color(0f, 0.02f, 0.02f, 0.93f);
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+        GUI.color = new Color(0.3f, 1f, 0.65f);
+        float cx = Screen.width / 2f, cy = Screen.height / 2f;
+        GUI.Label(new Rect(cx - 450, cy - 230, 900, 90), "OVERGROWTH", title);
+        GUI.color = new Color(0.8f, 0.9f, 0.85f);
+        GUI.Label(new Rect(cx - 450, cy - 150, 900, 40), "The facility is overrun. Reach the reactor and shut it down.", body);
+
+        GUI.color = new Color(0.85f, 0.85f, 0.85f);
+        var left = new GUIStyle(hint) { alignment = TextAnchor.UpperLeft };
+        GUI.Label(new Rect(cx - 250, cy - 90, 520, 220),
+            "WASD  move              Mouse  look\n" +
+            "Left click  fire        Right click  aim\n" +
+            "R  reload               1-4  weapons,  5  grenade / smoke\n" +
+            "Scroll  cycle gear      E  open doors and supply crates\n" +
+            "Space  jump             Esc  pause        M  mute", left);
+
+        GUI.color = new Color(1f, 0.85f, 0.4f);
+        GUI.Label(new Rect(cx - 450, cy + 80, 900, 30), "Guards shoot. Drones lock on. Dogs follow your scent, and water breaks the trail.", hint);
+        GUI.color = Color.white;
+        if (GUI.Button(new Rect(cx - 120, cy + 125, 240, 46), "START  (Enter)"))
+            BeginGame();
         GUI.color = old;
     }
 

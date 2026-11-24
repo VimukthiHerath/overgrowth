@@ -43,11 +43,13 @@ public sealed class AmmoCrate : MonoBehaviour
 
     void Use()
     {
-        if (!ready) { Say("Crate empty"); return; }
+        if (!ready) { Say("Crate empty"); GameAudio.PlayAt("denied", transform.position, 0.8f, 12f); return; }
         int added = player.GrantAmmo(refillFraction);
         float healed = Heal();
-        if (added <= 0 && healed <= 0f) { Say("Ammo and health full"); return; }
+        if (added <= 0 && healed <= 0f) { Say("Ammo and health full"); GameAudio.PlayAt("denied", transform.position, 0.8f, 12f); return; }
         Say((added > 0 ? "+" + added + " ammo" : "") + (added > 0 && healed > 0f ? "  " : "") + (healed > 0f ? "+" + Mathf.RoundToInt(healed) + " health" : ""));
+        GameAudio.PlayAt("crateOpen", transform.position, 1f, 18f);
+        if (healed > 0f) GameAudio.Play2D("heal", 0.8f);
         StartCoroutine(UseRoutine());
     }
 

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8876307368667046219}
   - component: {fileID: 836469446258638511}
   - component: {fileID: 880000091}
+  - component: {fileID: 1784387855185235661}
   m_Layer: 0
   m_Name: Medic
   m_TagString: Untagged
@@ -106,6 +107,36 @@ MonoBehaviour:
   obstructionMask:
     serializedVersion: 2
     m_Bits: 1
+--- !u!114 &880000091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1042567679050291942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edafdfa279ad4f429d2129f8087fd768, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overgrowth.Medic::Overgrowth.Medic.MedicEquipment
+  pistolModel: {fileID: 919132149155446097, guid: 7f92f5913603fe84daebba58591b1eb1, type: 3}
+  medToolMaterial: {fileID: 2100000, guid: 610ccb5fac4b958428d86d9a69dc5a1d, type: 2}
+  pistolSound: {fileID: 8300000, guid: 723cf38dbedd48b4a9336ecf6c197b22, type: 3}
+--- !u!114 &1784387855185235661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1042567679050291942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fea5a7258baa0548a3e54a0610b4ab8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MedicAnimationDriver
+  walkSpeed: 0.2
+  runFraction: 0.75
+  shootSeconds: 0.8
 --- !u!1 &2143859444269949060
 GameObject:
   m_ObjectHideFlags: 0
@@ -228,25 +259,40 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1603047992519254210}
   m_SourcePrefab: {fileID: 100100000, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
 --- !u!4 &1611394176515292908 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
   m_PrefabInstance: {fileID: 1285332435209214215}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &880000091
-MonoBehaviour:
+--- !u!1 &2096147294790607958 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 9942f19e13184d859986e25d64e45bb9, type: 3}
+  m_PrefabInstance: {fileID: 1285332435209214215}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &1603047992519254210
+Animator:
+  serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1042567679050291942}
+  m_GameObject: {fileID: 2096147294790607958}
   m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: edafdfa279ad4f429d2129f8087fd768, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Overgrowth.Medic::Overgrowth.Medic.MedicEquipment
-  pistolModel: {fileID: 919132149155446097, guid: 7f92f5913603fe84daebba58591b1eb1, type: 3}
-  medToolMaterial: {fileID: 2100000, guid: 610ccb5fac4b958428d86d9a69dc5a1d, type: 2}
-  pistolSound: {fileID: 8300000, guid: 723cf38dbedd48b4a9336ecf6c197b22, type: 3}
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 7d17302a93cda4a4fbb639c6d0bf3388, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

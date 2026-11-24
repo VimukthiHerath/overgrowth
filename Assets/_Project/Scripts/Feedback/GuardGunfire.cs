@@ -33,7 +33,7 @@ public sealed class GuardGunfire : MonoBehaviour
 
     void Update()
     {
-        if (player == null || playerHealth == null || !playerHealth.IsAlive || !animator.GetBool(isShooting)) return;
+        if (player == null || playerHealth == null || !playerHealth.IsAlive || !animator.GetBool(isShooting) || !GameFlow.EnemiesMayAttack) return;
         if (Time.time < nextShot) return;
 
         Vector3 muzzle = transform.position + Vector3.up * muzzleHeight;

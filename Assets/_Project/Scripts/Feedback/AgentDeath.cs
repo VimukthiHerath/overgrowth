@@ -45,18 +45,19 @@ public sealed class AgentDeath : MonoBehaviour
         var navAgent = GetComponent<NavMeshAgent>();
         if (navAgent != null && navAgent.isOnNavMesh) { navAgent.isStopped = true; navAgent.enabled = false; }
 
-        bool hasDeathAnimation = animator != null && HasParameter(animator, DyingTrigger);
-        if (hasDeathAnimation)
+        // Each agent's animator signals death its own way: guards, dogs and the medic have a "Dying" trigger, the drone
+        // has an "isAlive" bool. Use whichever exists; with neither, the body topples over instead.
+        bool hasDyingTrigger = animator != null && HasParameter(animator, DyingTrigger);
+        bool hasAliveBool = animator != null && HasParameter(animator, aliveBoolParameter);
+        bool hasDeathAnimation = hasDyingTrigger || hasAliveBool;
+        if (animator != null)
         {
-            animator.SetBool(aliveBoolParameter, false);
-            animator.SetTrigger(DyingTrigger);
-        }
-        else if (animator != null)
-        {
-            // Only touch parameters this controller actually has; each agent's animator is different.
-            foreach (string parameter in new[] { "isWalking", "isRunning", "isSniffing", "isShooting", "isLookingAround" })
+            // Stop movement and state loops so they cannot hold the animator out of its death state.
+            foreach (string parameter in new[] { "isWalking", "isRunning", "isSniffing", "isShooting", "isLookingAround", "isSleeping" })
                 if (HasParameter(animator, parameter))
                     animator.SetBool(parameter, false);
+            if (hasAliveBool) animator.SetBool(aliveBoolParameter, false);
+            if (hasDyingTrigger) animator.SetTrigger(DyingTrigger);
         }
 
         // The corpse must not block the player's movement or shots.

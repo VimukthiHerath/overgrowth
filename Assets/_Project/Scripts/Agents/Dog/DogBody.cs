@@ -26,7 +26,7 @@ public class DogBody : MonoBehaviour
     [Header("Wake-up")]
     [Tooltip("Dogs sleep in the kennel until the player reaches the lower level.")]
     [SerializeField] bool startAsleep = true;
-    [SerializeField, Min(0.5f)] float wakeHeightAbove = 0.5f;
+    [SerializeField, Min(2f)] float wakeDistance = 16f;
 
     [Header("Debug")]
     [SerializeField] bool showPanel = true;
@@ -43,10 +43,13 @@ public class DogBody : MonoBehaviour
     Vector3 lastKnown;
     string lastReason = "";
     bool asleep;
+    bool hasRunParam, hasSleepParam;
     Health ownHealth;
     float shotUntil = -1f;
 
     public bool IsAsleep => asleep;
+    public float LastBiteTime { get; private set; }   // read by the sound system
+    public float LastBarkTime { get; private set; }
 
     public DogBrain Brain => brain;
 
@@ -54,6 +57,12 @@ public class DogBody : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponentInChildren<Animator>();
+        if (animator != null)
+            foreach (AnimatorControllerParameter p in animator.parameters)
+            {
+                if (p.name == "isRunning") hasRunParam = true;
+                if (p.name == "isSleeping") hasSleepParam = true;
+            }
         ownHealth = GetComponent<Health>();
         // The brain hands over a new nearby target every think tick; braking to a stop before each hop would make the
         // dog crawl, so let it run through them.
@@ -108,8 +117,21 @@ public class DogBody : MonoBehaviour
         if (asleep)
         {
             // The player's height relative to the kennel floor decides when the lower level wakes up.
-            if (player.position.y <= transform.position.y + wakeHeightAbove) asleep = false;
-            else { if (animator != null) { animator.SetBool("isWalking", false); animator.SetBool("isSniffing", false); } return; }
+            // Wake when the player comes close on the dogs' level (not by height: the player's pivot sits above the floor).
+            Vector3 away = player.position - transform.position;
+            bool nearby = new Vector2(away.x, away.z).magnitude < wakeDistance && away.y < 3.5f;
+            if (nearby) asleep = false;
+            else
+            {
+                if (animator != null)
+                {
+                    animator.SetBool("isWalking", false);
+                    animator.SetBool("isSniffing", false);
+                    if (hasRunParam) animator.SetBool("isRunning", false);
+                    if (hasSleepParam) animator.SetBool("isSleeping", true);   // lying down, powered off
+                }
+                return;
+            }
         }
         if (Time.time >= nextThink)
         {
@@ -122,6 +144,8 @@ public class DogBody : MonoBehaviour
         {
             animator.SetBool("isWalking", moving);
             animator.SetBool("isSniffing", brain.Mode == DogMode.Sniff && !moving);
+            if (hasRunParam) animator.SetBool("isRunning", moving && agent.speed >= chaseSpeed - 0.1f);   // chasing = running
+            if (hasSleepParam) animator.SetBool("isSleeping", false);                                     // awake: plays the wake-up
         }
 
         TryBite();
@@ -182,6 +206,7 @@ public class DogBody : MonoBehaviour
 
         if (action.Broadcast)
         {
+            LastBarkTime = Time.time;
             // Lost the trail for a while: bark so guards know something is out there.
             SoundBus.Publish(new SoundEvent
             {
@@ -209,9 +234,10 @@ public class DogBody : MonoBehaviour
 
     void TryBite()
     {
-        if (playerHealth == null || !playerHealth.IsAlive || Time.time < nextBite) return;
+        if (playerHealth == null || !playerHealth.IsAlive || Time.time < nextBite || !GameFlow.EnemiesMayAttack) return;
         if ((player.position - transform.position).magnitude > biteRange) return;
         nextBite = Time.time + biteCooldown;
+        LastBiteTime = Time.time;
         playerHealth.TakeDamage(biteDamage, player.position);
     }
 
