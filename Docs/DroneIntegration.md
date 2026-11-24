@@ -8,10 +8,10 @@ The types in `Assets/_Project/Scripts/Core/Contracts.cs` and `IGridView.cs` foll
 
 - Patrol: cycles reachable route points and computes ground routes with A*.
 - Spotting: sends Broadcast on first sight, then no more than once every 3 seconds while sight remains clear.
-- Shadow: scores 16 watch points by angle behind the player (0.5), visibility (0.3) and proximity (0.2). It tries candidates in score order until a reachable route is found.
-- Coordination: other drones' claimed points receive a score penalty of 1. Claims release on patrol, retreat, disabling or disposal.
-- Routing: uses A* with step length * (1 + 8 * Threat). Refreshes at 1 s intervals; an invalidated route can trigger an immediate replan. This bounds replanning during continuous player spinning.
-- Lost sight: continues the cached observation route for up to 5 seconds without accessing live player position, facing or threat data, then returns to patrol. An already invalid route returns to patrol sooner.
+- Shadow: samples 16 preferred watch points plus alternative distances for tight corridors, scored by angle behind the player (0.5), visibility (0.3) and proximity (0.2). It tries candidates in score order until a reachable route is found.
+- Coordination: observation destinations reserve a 2.4 m radius against other drones' destinations. A drone waits and retries when every reachable sample is reserved. Claims release on patrol, retreat, disabling or disposal.
+- Routing: uses A* with step length * (1 + 8 * Threat). Tracking first searches routes that retain line of sight, then allows an occluded fallback when a clear route is unavailable. Refreshes at 1 s intervals. Moving over 3 m, newly facing the drone, or an invalidated route triggers an immediate replan. Holding the same aim keeps replanning bounded.
+- Lost sight: plans toward the last observed player position for up to 5 seconds without accessing live player position, facing or threat data, then returns to patrol. An already invalid route returns to patrol sooner.
 - Damage: below 30% health, retreats to the first patrol point. Zero health produces a disabled idle. Unreachable targets produce a clear idle result with an empty path.
 
 The main-level watch-distance default is 12 m. The small 20 m sandbox uses 6 m so there is room for points behind the reference player.

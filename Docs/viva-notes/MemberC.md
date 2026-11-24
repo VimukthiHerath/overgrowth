@@ -43,13 +43,13 @@ Unity physics checks passed for front/behind cells, wall occlusion, blocked and 
 
 "My drone is a spotter: it selects a position behind the player and sends location alerts instead of attacking."
 
-The plain C# DroneBrain receives a Percept and returns an AgentAction. It scores 16 candidate watch points using 0.5 * behind-angle/180 + 0.3 * visibility + 0.2 * proximity. Another drone's claim subtracts 1. It tries reachable points in score order and sends the selected threat-weighted ground path to the motor.
+The plain C# DroneBrain receives a Percept and returns an AgentAction. It scores 16 preferred candidate watch points, with alternative distances for corridors, using 0.5 * behind-angle/180 + 0.3 * visibility + 0.2 * proximity. Destinations within 2.4 m of another drone's claim are reserved. Alternative observation distances provide goals in narrow corridors. It tries reachable points in score order and sends the selected threat-weighted ground path to the motor.
 
-It requests a new tracking plan once per second (or immediately if a route becomes invalid). Alerts are at least 3 seconds apart and only happen on clear sight. After losing sight, it uses the cached plan for up to 5 seconds, without reading the live player position/facing or current ThreatMap; then it returns to patrol. Below 30% health it retreats. At zero health it disables decisions.
+It requests a new tracking plan once per second (or immediately if a route becomes invalid). Alerts are at least 3 seconds apart and only happen on clear sight. After losing sight, it investigates the last observed position for up to 5 seconds, without reading the live player position/facing or current ThreatMap; then it returns to patrol. Below 30% health it retreats. At zero health it disables decisions.
 
 The sandbox's 6 m observation ring fits its 20 m floor. The main-level default remains 12 m. This is a playtest tuning choice, separate from the algorithm.
 
-Validation: 32 drone decision assertions passed, including alert timing, lost-sight information isolation, separate two-drone claims, patrol and health/no-route cases. The actual Unity Play-mode test emitted repeated sandbox alerts at least 3 seconds apart.
+Validation: 98 drone decision assertions passed, including alert timing, lost-sight information isolation, separate two-drone claims, patrol and health/no-route cases. The actual Unity Play-mode test emitted repeated sandbox alerts at least 3 seconds apart.
 
 ## Integration still needed
 

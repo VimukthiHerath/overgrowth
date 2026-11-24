@@ -6,10 +6,16 @@ public sealed class DroneGridView : IGridView
 {
     private readonly NavGrid grid;
     private readonly ThreatMap threat;
-    public DroneGridView(NavGrid grid, ThreatMap threat)
-    { this.grid = grid ?? throw new ArgumentNullException(nameof(grid)); this.threat = threat; }
+    private readonly Func<Vector2Int, bool> flightCellAvailable;
+    public DroneGridView(NavGrid grid, ThreatMap threat, Func<Vector2Int, bool> flightCellAvailable = null)
+    {
+        this.grid = grid ?? throw new ArgumentNullException(nameof(grid));
+        this.threat = threat;
+        this.flightCellAvailable = flightCellAvailable;
+    }
     public bool InBounds(Vector2Int c) => grid.InBounds(c);
-    public bool Walkable(Vector2Int c) => grid.Walkable(c);
+    public bool Walkable(Vector2Int c) => grid.Walkable(c) &&
+        (flightCellAvailable == null || flightCellAvailable(c));
     public float Visible(Vector2Int c) => threat == null ? 0 : threat.Visible(c);
     public float Threat(Vector2Int c) => threat == null ? 0 : threat.Threat(c);
     public Vector2Int ToCell(Vector3 world) => grid.ToCell(world);

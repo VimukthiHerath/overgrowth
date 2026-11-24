@@ -50,7 +50,7 @@ public static class DroneBrainChecks
             action = brain.Decide(p);
             Check(action.Broadcast, "Alert must repeat at three seconds.");
 
-            Vector3 lastTarget = action.Target;
+            Vector3 lastTarget = p.PlayerPosition;
             p.TimeNow = 4; p.CanSeePlayer = false;
             p.PlayerPosition = new Vector3(float.NaN, float.NaN, float.NaN);
             p.PlayerForward = new Vector3(float.NaN, float.NaN, float.NaN);
@@ -81,6 +81,72 @@ public static class DroneBrainChecks
             Check(a.Target != b.Target && claims.Count == 2, "Two drones should claim different observation cells.");
         }
         Check(claims.Count == 0, "Removing both drones must clear their claims.");
+
+        using (var first = Brain(grid, claims))
+        using (var second = Brain(grid, claims))
+        using (var third = Brain(grid, claims))
+        {
+            var agents = new[] { first, second, third };
+            for (int turn = 0; turn < 8; turn++)
+            {
+                Percept percept = Seen(turn * 2);
+                double angle = turn * Math.PI / 4;
+                percept.PlayerForward = new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle));
+                var targets = new Vector3[3];
+                for (int i = 0; i < agents.Length; i++)
+                {
+                    AgentAction action = agents[i].Decide(percept);
+                    Check(action.Path.Length > 0, "Each of three drones needs a reachable observation point.");
+                    targets[i] = action.Target;
+                    for (int j = 0; j < i; j++)
+                    {
+                        Vector3 offset = targets[i] - targets[j];
+                        Check(offset.sqrMagnitude > 2.4f * 2.4f,
+                            "Three drones must retain physical spacing as the player turns.");
+                    }
+                }
+            }
+        }
+        Check(claims.Count == 0, "Three-drone claims must clear on disposal.");
+
+        var narrow = new TestGrid();
+        for (int x = 0; x < 30; x++)
+        for (int z = 0; z < 30; z++) narrow.Blocked[x, z] = true;
+        narrow.Blocked[10, 15] = false;
+        narrow.Blocked[9, 15] = false;
+        using (var first = Brain(narrow, claims))
+        using (var second = Brain(narrow, claims))
+        {
+            Check(first.Decide(Seen()).Path.Length > 0, "The only free observation point should be reachable.");
+            Check(second.Decide(Seen()).Type == ActionType.Idle,
+                "A second drone must wait when the only destination is reserved.");
+        }
+
+        using (var tracking = Brain(grid))
+        {
+            Percept p = Seen();
+            AgentAction initial = tracking.Decide(p);
+            int plans = tracking.PlanCount;
+            p.TimeNow = .25f;
+            p.PlayerPosition += new Vector3(4, 0, 0);
+            AgentAction moved = tracking.Decide(p);
+            Check(tracking.PlanCount == plans + 1 && moved.Target != initial.Target,
+                "Moving the player more than 3 m must immediately update the observation goal.");
+        }
+
+        using (var evading = Brain(grid))
+        {
+            Percept p = Seen();
+            evading.Decide(p);
+            int plans = evading.PlanCount;
+            p.TimeNow = .25f;
+            p.PlayerForward = new Vector3(-1, 0, 0);
+            evading.Decide(p);
+            Check(evading.PlanCount == plans + 1, "Turning towards a drone must trigger immediate evasion.");
+            p.TimeNow = .5f;
+            evading.Decide(p);
+            Check(evading.PlanCount == plans + 1, "Holding the same aim must keep replanning bounded.");
+        }
 
         using (var noPatrol = Brain(grid, patrol: Array.Empty<Vector3>()))
         {
@@ -130,17 +196,30 @@ public static class DroneBrainChecks
         grid.HideAll = true;
         using (var hidden = Brain(grid))
             Check(hidden.Decide(Seen()).Path.Length > 0, "No visible watch sample should still permit a reachable fallback.");
+
+        var obscured = new TestGrid();
+        for (int x = 11; x <= 19; x++)
+        for (int z = 11; z <= 14; z++) obscured.Occluded[x, z] = true;
+        using (var visibleRoute = Brain(obscured))
+        {
+            AgentAction action = visibleRoute.Decide(Seen());
+            Check(action.Path.Length > 0, "A sight-preserving route should be available around the obstruction.");
+            foreach (Vector3 point in action.Path)
+                Check(obscured.Visible(obscured.ToCell(point)) > 0,
+                    "A tracking drone should preserve sight when a reachable visible route exists.");
+        }
         Console.WriteLine($"PASS: {assertions} drone decision assertions (patrol, shadow, claims, alert timing, lost sight, retreat, disabled and blocked routes).");
     }
 
     private sealed class TestGrid : IGridView
     {
         public readonly bool[,] Blocked = new bool[30, 30];
+        public readonly bool[,] Occluded = new bool[30, 30];
         public bool ForbidLiveMap, HideAll;
         public bool InBounds(Vector2Int c) => c.x >= 0 && c.y >= 0 && c.x < 30 && c.y < 30;
         public bool Walkable(Vector2Int c) => InBounds(c) && !Blocked[c.x, c.y];
         public float Visible(Vector2Int c)
-        { if (ForbidLiveMap) throw new Exception("Brain read current visibility without sight."); return HideAll ? 0 : 1; }
+        { if (ForbidLiveMap) throw new Exception("Brain read current visibility without sight."); return HideAll || Occluded[c.x, c.y] ? 0 : 1; }
         public float Threat(Vector2Int c)
         { if (ForbidLiveMap) throw new Exception("Brain read current threat without sight."); return 0; }
         public Vector2Int ToCell(Vector3 world) => new Vector2Int((int)Math.Floor(world.x), (int)Math.Floor(world.z));
