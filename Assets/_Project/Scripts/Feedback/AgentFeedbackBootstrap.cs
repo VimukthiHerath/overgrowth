@@ -10,6 +10,10 @@ public static class AgentFeedbackBootstrap
     {
         AddToAgents();
 
+        // Keep guards solid: they move by setting their transform, so they need a rule that stops them entering walls.
+        foreach (GuardAI guard in Object.FindObjectsByType<GuardAI>())
+            if (!guard.TryGetComponent<GuardWallBlocker>(out _)) guard.gameObject.AddComponent<GuardWallBlocker>();
+
         // A drone that spots the player raises an alert; put it on the shared sound bus so guards, dogs and the medic hear it.
         foreach (DroneEncounter encounter in Object.FindObjectsByType<DroneEncounter>(FindObjectsInactive.Include))
         {

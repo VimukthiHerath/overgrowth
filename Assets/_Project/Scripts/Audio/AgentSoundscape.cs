@@ -77,7 +77,8 @@ public sealed class AgentSoundscape : MonoBehaviour
 
     void Start()
     {
-        if (kind == Kind.Drone && AudioDirector.PlayBackground) hum = GameAudio.Loop(gameObject, "droneHum", 0.55f, true, 22f);
+        // Only audible within 12 m: a warning that a drone is near, not background noise.
+        if (kind == Kind.Drone) hum = GameAudio.Loop(gameObject, "droneHum", 0.6f, true, 12f);
         if (medic != null) { lastTreatments = medic.TreatmentsGiven; lastShots = medic.SupportShots; }
     }
 
