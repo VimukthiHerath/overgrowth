@@ -44,4 +44,39 @@ public static class GameFlowCheck
 
         Debug.Log(sb.ToString());
     }
+
+    [MenuItem("Tools/Game - Check Supply Crate Heals (Play Mode)")]
+    public static void CrateHeal()
+    {
+        if (!Application.isPlaying) { Debug.LogWarning("Enter Play mode first."); return; }
+        var movement = Object.FindAnyObjectByType<PlayerMovement>();
+        var crate = Object.FindAnyObjectByType<AmmoCrate>();
+        var health = movement.GetComponent<Health>();
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        typeof(AmmoCrate).GetMethod("Update", flags).Invoke(crate, null);   // lets the crate find the player
+        health.RestoreFull();
+        health.TakeDamage(60f, movement.transform.position);
+        float before = health.Current;
+        typeof(AmmoCrate).GetMethod("Use", flags).Invoke(crate, null);
+        bool ok = health.Current > before;
+        Debug.Log($"CrateHealCheck: {(ok ? "PASS" : "FAIL")}  health {before:F0} -> {health.Current:F0} after opening a crate");
+        health.RestoreFull();
+    }
+
+    [MenuItem("Tools/Agents - Check Drone Alert Reaches The Sound Bus (Play Mode)")]
+    public static void DroneAlert()
+    {
+        if (!Application.isPlaying) { Debug.LogWarning("Enter Play mode first."); return; }
+        var encounter = Object.FindAnyObjectByType<DroneEncounter>();
+        bool heard = false;
+        bool heardByGuard = false;
+        System.Action<SoundEvent> listener = e => heard = true;
+        System.Action<Vector3, float> guardListener = (p, l) => heardByGuard = true;
+        SoundBus.Emitted += listener;
+        SoundBusWithPosition.OnSoundEmitted += guardListener;
+        encounter.Broadcast(new Vector3(25f, 0f, 10f));
+        SoundBus.Emitted -= listener;
+        SoundBusWithPosition.OnSoundEmitted -= guardListener;
+        Debug.Log($"DroneAlertCheck: sound bus {(heard ? "PASS" : "FAIL")}, guard's bus {(heardByGuard ? "PASS" : "FAIL")}");
+    }
 }

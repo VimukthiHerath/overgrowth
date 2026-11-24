@@ -9,6 +9,7 @@ public sealed class AmmoCrate : MonoBehaviour
     [SerializeField] Transform lidHinge;
     [SerializeField, Range(0.1f, 3f)] float refillFraction = 1f;   // fraction of each weapon's starting reserve
     [SerializeField, Min(1f)] float rearmSeconds = 90f;
+    [SerializeField, Min(0f)] float healAmount = 40f;      // supply crates also patch the player up
     [SerializeField] float openAngle = -100f;
     [SerializeField, Min(0.5f)] float useDistance = 2.5f;
 
@@ -44,9 +45,17 @@ public sealed class AmmoCrate : MonoBehaviour
     {
         if (!ready) { Say("Crate empty"); return; }
         int added = player.GrantAmmo(refillFraction);
-        if (added <= 0) { Say("Ammo full"); return; }
-        Say("+" + added + " ammo");
+        float healed = Heal();
+        if (added <= 0 && healed <= 0f) { Say("Ammo and health full"); return; }
+        Say((added > 0 ? "+" + added + " ammo" : "") + (added > 0 && healed > 0f ? "  " : "") + (healed > 0f ? "+" + Mathf.RoundToInt(healed) + " health" : ""));
         StartCoroutine(UseRoutine());
+    }
+
+    float Heal()
+    {
+        var health = player.GetComponent<Health>();
+        if (health == null || !health.IsAlive || healAmount <= 0f) return 0f;
+        return health.Heal(healAmount);
     }
 
     void Say(string text) { message = text; messageUntil = Time.time + 2f; }

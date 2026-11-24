@@ -39,7 +39,7 @@ public static class AgentFeedbackSetup
     [MenuItem("Tools/Agents - Add Health, Death and Health Bars")]
     public static void Run()
     {
-        Configure("Assets/_Project/Prefabs/RobotDog.prefab", 60f, 1.1f, false, false);
+        Configure("Assets/_Project/Prefabs/RobotDog.prefab", 100f, 1.1f, false, false);
         // Guards and drones are handled elsewhere: GuardSetup builds a GuardAgent prefab, and drones (assembled in code
         // by DroneLevelSetup) get the same components at scene load through AgentFeedbackBootstrap.
         AssetDatabase.SaveAssets();

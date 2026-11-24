@@ -84,7 +84,7 @@ public static class AgentScenarioTest
             new Phase
             {
                 Name = "guards patrol (player far away)", Seconds = 25f,
-                OnStart = () => Teleport(player, new Vector3(25f, 0.3f, 3f)),
+                OnStart = () => Teleport(player, FarAway()),
                 OnTick = () =>
                 {
                     guard1MaxMoved = Mathf.Max(guard1MaxMoved, Vector3.Distance(guard1.transform.position, guard1StartPos));
@@ -102,7 +102,7 @@ public static class AgentScenarioTest
                 Name = "guard hears a dog bark", Seconds = 6f,
                 OnStart = () =>
                 {
-                    Teleport(player, new Vector3(25f, 0.3f, 3f));
+                    Teleport(player, FarAway());
                     barkSeenInLog = false;
                     // The loudest-possible alert from a patrol point other than the one the guard is standing at.
                     Vector3 spot = guard1.transform.position;
@@ -261,9 +261,16 @@ public static class AgentScenarioTest
         foreach (var w in weapons)
         {
             float perShot = w.damage * w.pellets;
-            sb.AppendLine($"      {w.displayName}: {perShot:F0} damage per shot -> guard {Mathf.CeilToInt(100f / perShot)} shots, dog {Mathf.CeilToInt(60f / perShot)} shots, drone {Mathf.CeilToInt(40f / perShot)} shots");
+            sb.AppendLine($"      {w.displayName}: {perShot:F0} damage per shot -> guard {Mathf.CeilToInt(100f / perShot)} shots, dog {Mathf.CeilToInt(100f / perShot)} shots, drone {Mathf.CeilToInt(60f / perShot)} shots");
         }
         Debug.Log(sb.ToString());
+    }
+
+    // Upstairs in the labs: far from the guard and its sight, and above the dogs' wake height.
+    static Vector3 FarAway()
+    {
+        var spot = GameObject.Find("Markers/HideSpots/HideSpot_01");
+        return (spot != null ? spot.transform.position : new Vector3(14f, 4.6f, 48f)) + Vector3.up * 0.3f;
     }
 
     static void Teleport(PlayerMovement player, Vector3 position)
