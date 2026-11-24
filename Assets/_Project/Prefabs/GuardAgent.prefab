@@ -1177,6 +1177,8 @@ MonoBehaviour:
   walkSpeed: 2
   runSpeed: 6
   turnSpeed: 120
+  walkStartDuration: 0.25
+  attackRange: 3
   navGrid: {fileID: 0}
   replanInterval: 0.5
   playerTransform: {fileID: 0}
@@ -1185,6 +1187,7 @@ MonoBehaviour:
   hearingRange: 25
   patrolPoints: []
   patrolWaitTime: 3
+  verboseLogs: 0
   T: 6
 --- !u!114 &1155284024997639424
 MonoBehaviour:
@@ -1231,6 +1234,7 @@ MonoBehaviour:
   toppleSeconds: 0.7
   removeAfterSeconds: 10
   aliveBoolParameter: isAlive
+  DyingTrigger: Dying
 --- !u!114 &3342499014065581645
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1249,7 +1253,7 @@ MonoBehaviour:
   closeHitChance: 0.8
   farHitChance: 0.25
   muzzleHeight: 1.4
-  shotSound: {fileID: 0}
+  shotSound: {fileID: 8300000, guid: 723cf38dbedd48b4a9336ecf6c197b22, type: 3}
 --- !u!1 &4457077108002682412
 GameObject:
   m_ObjectHideFlags: 0

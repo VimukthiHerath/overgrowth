@@ -17,8 +17,9 @@ public sealed class AudioDirector : MonoBehaviour
     public float Tension { get; private set; }
     public int Steps { get; private set; }
     public bool Muted { get; private set; }
-    public bool PlayingAmbience => ambience != null && ambience.isPlaying;
-    public bool PlayingMusic => calm != null && calm.isPlaying;
+    // "Playing" here means set up and running, not AudioSource.isPlaying, which also reads false while the editor is paused.
+    public bool PlayingAmbience => ambience != null && ambience.clip != null && ambience.loop && ambience.enabled && ambience.volume > 0f && !AudioListener.pause;
+    public bool PlayingMusic => calm != null && calm.clip != null && calm.loop && calm.enabled && calm.volume > 0f && !AudioListener.pause;
     public float TensionLayerVolume => tension != null ? tension.volume : 0f;
 
     AudioSource ambience, calm, tension, heartbeat;
@@ -152,14 +153,15 @@ public sealed class AudioDirector : MonoBehaviour
         if (state == lastState) return;
 
         bool endScreen = state == GameFlow.State.Won || state == GameFlow.State.Lost;
-        AudioListener.pause = state != GameFlow.State.Playing;
+        // The title keeps the ambience playing; pause and the end screens freeze the world's sound.
+        AudioListener.pause = state == GameFlow.State.Paused || endScreen;
         if (endScreen)
         {
             tension.volume = 0f;
             calm.volume = 0f;
             GameAudio.Play2D(state == GameFlow.State.Won ? "win" : "lose", 1f, 1f, true);
         }
-        else if (state == GameFlow.State.Playing)
+        else if (state == GameFlow.State.Playing || state == GameFlow.State.Title)
         {
             AudioListener.pause = false;
             calm.volume = musicVolume;
@@ -207,7 +209,10 @@ public sealed class AudioDirector : MonoBehaviour
         float step = moved.magnitude;
         if (step > 3f) { stepDistance = 0f; return; }   // a teleport or respawn, not walking
 
-        bool grounded = Physics.Raycast(pos + Vector3.up * 0.2f, Vector3.down, 0.7f, ~0, QueryTriggerInteraction.Ignore);
+        // Use the player's own ground check (the same one that lets them jump), so footsteps match what the game thinks.
+        bool grounded = player.groundCheck != null
+            ? Physics.CheckSphere(player.groundCheck.position, player.groundDistance, player.groundMask, QueryTriggerInteraction.Ignore)
+            : Physics.Raycast(pos + Vector3.up * 0.2f, Vector3.down, 1.4f, ~0, QueryTriggerInteraction.Ignore);
         if (!grounded) return;
 
         stepDistance += step;
