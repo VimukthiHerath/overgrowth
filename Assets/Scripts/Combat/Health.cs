@@ -41,6 +41,13 @@ public sealed class Health : MonoBehaviour, IMedicVitality
 
     public void RestoreFull() => Current = maxHealth;
 
+    // For agents assembled in code (drones): set the maximum and fill to it.
+    public void Configure(float maximum)
+    {
+        maxHealth = Mathf.Max(1f, maximum);
+        Current = maxHealth;
+    }
+
 #if UNITY_EDITOR
     [ContextMenu("Apply 25 Damage (Play Mode)")]
     void ApplyTestDamage()

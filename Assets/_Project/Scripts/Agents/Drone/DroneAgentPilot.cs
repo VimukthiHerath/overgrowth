@@ -12,6 +12,8 @@ public sealed class DroneAgentPilot : MonoBehaviour
     [SerializeField] private Transform visual;
     [SerializeField] private NavGrid sector;
     [SerializeField] private ThreatMap sight;
+    // Lets the shared Health system tell the brain how hurt the drone is, so it can flee below DroneSettings.FleeHealth.
+    public void SetHealth01(float value) => health = Mathf.Clamp01(value);
     public NavGrid Sector => sector;
     public ThreatMap Sight => sight;
     public Vector3 HalfExtents => new Vector3(bodyRadius, .25f, bodyRadius);

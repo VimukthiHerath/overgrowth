@@ -12,12 +12,13 @@ public static class AgentFeedbackBootstrap
             GameObject go = drone.gameObject;
             if (go.GetComponent<Health>() != null) continue;
 
-            go.AddComponent<Health>();   // 100 by default; a drone dies to a few shots, see AgentDeath
+            go.AddComponent<Health>().Configure(40f);   // fragile: a drone dies to a few shots
             var bar = go.AddComponent<AgentHealthBar>();
             var death = go.AddComponent<AgentDeath>();
 
 
             death.SetFlying(true);
+            if (go.GetComponent<DroneGunfire>() == null) go.AddComponent<DroneGunfire>();
             bar.SetHeight(1.0f);
         }
     }
