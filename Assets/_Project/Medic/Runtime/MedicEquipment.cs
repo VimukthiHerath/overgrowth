@@ -64,9 +64,11 @@ namespace Overgrowth.Medic
             return part;
         }
 
-        public void FireAt(Transform drone)
+        internal Vector3 WeaponOrigin => mount.position;
+
+        public void FireAt(Transform enemy, Vector3 hitPoint)
         {
-            Show(drone, Vector3.zero, true, .35f, new Color(1f, .68f, .24f));
+            Show(enemy, hitPoint - enemy.position, true, .35f, new Color(1f, .68f, .24f));
             if (pistolSound != null)
                 speaker.PlayOneShot(pistolSound, .55f);
         }

@@ -79,7 +79,7 @@ public sealed class ThreatMap : MonoBehaviour
         Vector3 eyes = observer.position + Vector3.up * eyeOffset;
         Vector3 delta = position - eyes;
         float distance = delta.magnitude;
-        return distance <= sightRange && (distance <= 0.001f || !HasOccluder(eyes, delta / distance, distance));
+        return distance <= sightRange && (distance <= 0.001f || !HasOccluder(eyes, delta / distance, distance, ObserverBody()));
     }
 
     [ContextMenu("Refresh Threat Map")]
@@ -106,6 +106,7 @@ public sealed class ThreatMap : MonoBehaviour
         VisibleCount = ThreatCount = 0;
         Vector3 eyes = observer.position + Vector3.up * eyeOffset;
         Vector3 forward = observer.forward;
+        Transform body = ObserverBody();
         float cosHalfAngle = Mathf.Cos(fieldOfView * 0.5f * Mathf.Deg2Rad);
 
         for (int z = 0; z < grid.Depth; z++)
@@ -119,7 +120,7 @@ public sealed class ThreatMap : MonoBehaviour
             float distance = delta.magnitude;
             if (distance > range) continue;
             Vector3 direction = distance > 0.001f ? delta / distance : forward;
-            if (HasOccluder(eyes, direction, distance)) continue;
+            if (HasOccluder(eyes, direction, distance, body)) continue;
             int index = z * grid.Width + x;
             visible[index] = true;
             VisibleCount++;
@@ -134,7 +135,14 @@ public sealed class ThreatMap : MonoBehaviour
         Version++;
     }
 
-    private bool HasOccluder(Vector3 eyes, Vector3 direction, float distance)
+    private Transform ObserverBody()
+    {
+        // The scene root can also own walls and floors. Exclude only the
+        // player body (or the observer object in a standalone test).
+        return observer.GetComponentInParent<Rigidbody>() is Rigidbody body ? body.transform : observer;
+    }
+
+    private bool HasOccluder(Vector3 eyes, Vector3 direction, float distance, Transform observerBody)
     {
         if (distance <= 0.001f) return false;
         int count = Physics.RaycastNonAlloc(eyes, direction, hits, distance, obstacleMask, QueryTriggerInteraction.Ignore);
@@ -148,7 +156,7 @@ public sealed class ThreatMap : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Transform hit = candidates[i].transform;
-            if (hit == observer.root || hit.IsChildOf(observer.root)) continue;
+            if (hit.IsChildOf(observerBody)) continue;
             bool ignored=false;
             foreach(Transform root in ignoredRoots)
                 if(root!=null&&(hit==root||hit.IsChildOf(root))){ignored=true;break;}

@@ -58,6 +58,12 @@ public static class DroneBrainChecks
             action = brain.Decide(p);
             Check(!action.Broadcast && action.Type == ActionType.Investigate && action.Target == lastTarget,
                 "Lost sight must follow cached information without live player/map leakage.");
+            p.TimeNow = 5.1f;
+            p.SelfPosition = lastTarget;
+            action = brain.Decide(p);
+            Check(!action.Broadcast && action.Type == ActionType.Investigate && action.Target != lastTarget &&
+                (action.Target - lastTarget).sqrMagnitude <= 16f,
+                "On reaching the last-seen point, search a reachable nearby cell without reading the hidden player.");
             p.TimeNow = 8;
             action = brain.Decide(p);
             Check(action.Reason.StartsWith("Patrol") && !action.Broadcast && claims.Count == 0,
@@ -132,6 +138,16 @@ public static class DroneBrainChecks
             AgentAction moved = tracking.Decide(p);
             Check(tracking.PlanCount == plans + 1 && moved.Target != initial.Target,
                 "Moving the player more than 3 m must immediately update the observation goal.");
+        }
+
+        using (var armed = new DroneBrain(grid, 30, 30, 1, null, settings:
+                   new DroneSettings { WatchDistance = 6, MinimumWatchRange = 3, MaximumWatchRange = 7 }))
+        {
+            Percept p = Seen();
+            AgentAction approach = armed.Decide(p);
+            float offset = (approach.Target - p.PlayerPosition).magnitude;
+            Check(approach.Path.Length > 0 && offset >= 3f && offset <= 7f,
+                "Armed drones should approach an observation point inside their attack band.");
         }
 
         using (var evading = Brain(grid))

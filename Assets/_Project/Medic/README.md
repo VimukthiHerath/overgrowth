@@ -19,14 +19,16 @@ Open **Assets/_Project/Scenes/Greybox.unity** and press Play. The medic starts n
 
 - The medic tries to stay 2-4 m away using the baked NavMesh and checks its steps against solid colliders. If a closed door is the route to the player's side, it walks to the doorway, opens it, and waits for the physical panel to clear before crossing.
 - Below 75% health, the medic equips the medical applicator and visibly treats the player for up to 25 HP per dose, stopping at 75%. Treatment requires clear sight and a 3-second cooldown.
-- With 3 or more live drones within 12 m and player health at 35% or below, the medic can equip its pistol and fire at a visible drone. It can then switch to its applicator to heal the player. It stays with the player rather than pursuing drones.
-- A medic hit deals at most 5 HP or 5% of the drone's maximum HP, whichever is lower. Medic damage is capped at 25% total per drone and cannot reduce the drone below half health.
+- At 35% player health or below, the medic can fire at the closest visible drone, guard, or dog within 12 m of both itself and the player. It stays with the player and can still switch to its applicator to heal.
+- A medic hit deals at most 5 HP or 5% of the enemy's maximum health, whichever is lower. The medic can finish a wounded enemy, with a cumulative limit of 25% of that enemy's maximum health.
 
 ### Test the drone rule
 
-Greybox has no active drone encounter on this branch. Open **Assets/_Project/Medic/Scenes/MedicDemo.unity** and click **Try player support with three drones**. The demo brings the ally down to 20 HP and adds three drone targets. Watch the treatment and support-shot counters. The targets in this demo have health and a model.
+Greybox has three floor patrols. Enter the encounter to activate them. The medic reads shared Health from each active drone target and does not count dead drones. Armed drones search around the last seen position after losing sight, and they need a fresh, unobstructed lock-on within firing range before damaging the player.
 
-The existing drone decision code and sandbox driver are present here. The three-drone encounter lives on **agent/drone-integration**. When integrating that encounter, add MedicDroneTarget and the shared combat Health to each active drone root, and have the pilot read that same health value. The SecurityDrone prefab under Assets/_Project/Prefabs already has these components. The encounter's custom bodies are assembled separately.
+For a controlled test, open **Assets/_Project/Medic/Scenes/MedicDemo.unity** and click **Try player support with three drones**. The demo uses three stationary drone targets and lowers the ally to 20 HP so you can watch the treatment and support-shot counters.
+
+The medic replans around cover crates and ammo boxes. If there is no walkable route, it moves to the reachable edge and keeps checking for a route while continuing to respect solid colliders.
 
 For another scene, select the player root with combat Health and use **Tools Ã¢â€ â€™ Medic Ã¢â€ â€™ Add companion for selected player**. The scene needs a baked NavMesh. The Medic prefab uses the existing MedicLabAssistant model and keeps its capsule collider for gameplay.
 

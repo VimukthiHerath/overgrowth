@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Serialization;
 
 namespace Overgrowth.Medic
 {
@@ -13,10 +14,8 @@ namespace Overgrowth.Medic
         [Min(0.5f)] public float maximumFollowRadius = 4f;
         [Range(0f, 1f)] public float healCap = 0.75f;
         [Range(0f, 1f)] public float criticalHealth = 0.35f;
-        [Min(1)] public int droneThreshold = 3;
-        [Min(1f)] public float droneRadius = 12f;
+        [FormerlySerializedAs("droneRadius"), Min(1f)] public float defenseRadius = 12f;
         [Min(0.1f)] public float suppressCooldown = 1.5f;
-        public int NearbyDrones { get; private set; }
         public int SupportShots { get; private set; }
         float nextSuppress;
         float treatmentToolReadyAt;
@@ -47,8 +46,12 @@ namespace Overgrowth.Medic
         NavMeshPath scratch;
         float nextDecision;
         float nextHeal;
+        Collider blockedBy;
+        Vector3 detourGoal;
+        float detourUntil;
         readonly RaycastHit[] movementHits = new RaycastHit[16];
         readonly RaycastHit[] sightHits = new RaycastHit[32];
+        readonly Collider[] muzzleContacts = new Collider[8];
         bool CanNavigate => navigation != null && navigation.enabled && navigation.isOnNavMesh;
 
         void Awake()
@@ -91,7 +94,7 @@ namespace Overgrowth.Medic
             if (delta.sqrMagnitude < 0.000001f)
                 return;
 
-            if (!MovementBlocked(delta))
+            if (!MovementBlocked(delta, out var blocker))
             {
                 transform.position = next;
                 return;
@@ -100,12 +103,16 @@ namespace Overgrowth.Medic
             // Carving updates asynchronously. Never take a step into a solid
             // collider while waiting for the navigation system to reroute.
             navigation.nextPosition = transform.position;
+            blockedBy = blocker;
+            detourUntil = 0f;
             Stop();
-            NavigationStatus = "Waiting for clear passage";
+            nextDecision = Mathf.Min(nextDecision, Time.time + .08f);
+            NavigationStatus = "Checking a route around the obstacle";
         }
 
-        bool MovementBlocked(Vector3 delta)
+        bool MovementBlocked(Vector3 delta, out Collider blocker)
         {
+            blocker = null;
             if (Vector3.ProjectOnPlane(delta, Vector3.up).sqrMagnitude < 0.000001f)
                 return false;
 
@@ -118,14 +125,18 @@ namespace Overgrowth.Medic
             if (count == movementHits.Length)
                 return true;
 
+            float closest = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = movementHits[i];
-                if (!hit.transform.IsChildOf(transform) && Vector3.Dot(hit.normal, Vector3.up) < 0.6f)
-                    return true;
+                if (!hit.transform.IsChildOf(transform) && hit.normal.y < 0.6f && hit.distance < closest)
+                {
+                    closest = hit.distance;
+                    blocker = hit.collider;
+                }
             }
 
-            return false;
+            return blocker != null;
         }
 
         void OnDisable()
@@ -147,8 +158,12 @@ namespace Overgrowth.Medic
         bool HasSight(Vector3 from, Transform target, float targetHeight)
         {
             if (target == transform) return true;
-            Vector3 origin = from + Vector3.up * 1.2f;
-            Vector3 delta = target.position + Vector3.up * targetHeight - origin;
+            return ClearSight(from + Vector3.up * 1.2f, target.position + Vector3.up * targetHeight, target);
+        }
+
+        bool ClearSight(Vector3 origin, Vector3 destination, Transform target)
+        {
+            Vector3 delta = destination - origin;
             int count = Physics.RaycastNonAlloc(origin, delta.normalized, sightHits, delta.magnitude,
                 obstructionMask, QueryTriggerInteraction.Ignore);
             if (count == sightHits.Length) return false; // Saturation cannot establish clear visibility.
@@ -167,18 +182,23 @@ namespace Overgrowth.Medic
             if (!CanNavigate || !NavMesh.SamplePosition(position, out var hit, 2f, navigation.areaMask)) return false;
             // Do not mistake a different storey or a distant island for the target's location.
             if (Mathf.Abs(hit.position.y - position.y) > 1.5f) return false;
-            if (scratch == null) scratch = new NavMeshPath();
-            bool found;
-            try { found = navigation.CalculatePath(hit.position, scratch); }
-            catch (System.NullReferenceException)
-            {
-                // Unity occasionally throws from inside the agent's own CalculatePath; fall back to the static query.
-                found = NavMesh.CalculatePath(navigation.nextPosition, hit.position, navigation.areaMask, scratch);
-            }
-            if (!found || scratch.status != NavMeshPathStatus.PathComplete) return false;
+            if (!CalculateAgentPath(hit.position) || scratch.status != NavMeshPathStatus.PathComplete) return false;
             length = PathLength(scratch);
             destination = hit.position;
             return true;
+        }
+
+        bool CalculateAgentPath(Vector3 target)
+        {
+            if (scratch == null) scratch = new NavMeshPath();
+            bool found;
+            try { found = navigation.CalculatePath(target, scratch); }
+            catch (System.NullReferenceException)
+            {
+                // Unity occasionally throws from inside the agent's own CalculatePath; fall back to the static query.
+                found = NavMesh.CalculatePath(navigation.nextPosition, target, navigation.areaMask, scratch);
+            }
+            return found;
         }
 
         float ScorePatient(MedicHealth patient)
@@ -244,23 +264,19 @@ namespace Overgrowth.Medic
             var patient = followTarget != null ? followTarget.GetComponent<IMedicVitality>() : null;
             if (patient == null || !followTarget.gameObject.activeInHierarchy || !patient.IsAlive)
             {
-                NearbyDrones = 0;
                 CurrentAction = MedicAction.Idle;
                 Stop();
                 return;
             }
 
-            var nearest = SenseDrones();
-            float healthFraction = patient.Current / patient.Maximum;
-            bool defend = MedicUtility.ShouldDefend(NearbyDrones, healthFraction, droneThreshold, criticalHealth);
             float dose = MedicUtility.TreatmentAmount(patient.Current, patient.Maximum, healCap, healAmount);
             float distance = PlanarDistance(transform.position, followTarget.position);
             float maxRadius = Mathf.Max(minimumFollowRadius + 0.25f, maximumFollowRadius);
             float treatmentRadius = Mathf.Clamp(healRange, minimumFollowRadius + 0.15f, maxRadius);
-            bool inBand = distance >= minimumFollowRadius && distance <= maxRadius;
+            bool sameHeight = Mathf.Abs(transform.position.y - followTarget.position.y) <= 1.5f;
+            bool inBand = distance >= minimumFollowRadius && distance <= maxRadius && sameHeight;
             bool canSeePlayer = HasSight(transform.position, followTarget, 0f);
-            bool canTreat = inBand && distance <= treatmentRadius &&
-                Mathf.Abs(transform.position.y - followTarget.position.y) <= 1.5f && canSeePlayer;
+            bool canTreat = inBand && distance <= treatmentRadius && canSeePlayer;
 
             // A nearby player can be on the opposite side of a closed door.
             // Check reachability before treating that proximity as a valid escort position.
@@ -270,13 +286,16 @@ namespace Overgrowth.Medic
                 return;
             }
 
-            if (inBand && defend && nearest != null && Time.time >= nextSuppress && nearest.Suppress())
+            var enemy = inBand && canSeePlayer && MedicUtility.NeedsDefense(patient.Current / patient.Maximum, criticalHealth)
+                ? FindThreatToPlayer() : null;
+            bool defend = enemy != null;
+            if (defend && Time.time >= nextSuppress && enemy.TakeSupportHit())
             {
                 SupportShots++;
                 nextSuppress = Time.time + suppressCooldown;
                 if (equipment != null)
                 {
-                    equipment.FireAt(nearest.transform);
+                    equipment.FireAt(enemy.transform, enemy.AimPoint);
                     treatmentToolReadyAt = Time.time + 0.35f;
                 }
             }
@@ -289,10 +308,10 @@ namespace Overgrowth.Medic
             }
 
             bool seekingTreatment = dose > 0f && Time.time >= nextHeal && !canTreat;
-            if (!inBand || seekingTreatment)
+            if (!inBand || seekingTreatment || !canSeePlayer)
             {
                 MoveWithinBand(seekingTreatment ? treatmentRadius - 0.12f : (minimumFollowRadius + maxRadius) * 0.5f,
-                    maxRadius, seekingTreatment);
+                    maxRadius, seekingTreatment || !canSeePlayer);
                 CurrentAction = defend ? MedicAction.DefendAndHeal : MedicAction.Follow;
             }
             else
@@ -302,24 +321,27 @@ namespace Overgrowth.Medic
             }
         }
 
-        MedicDroneTarget SenseDrones()
+        MedicCombatTarget FindThreatToPlayer()
         {
-            NearbyDrones = 0;
-            MedicDroneTarget nearest = null;
-            float nearestDistance = float.PositiveInfinity;
-            foreach (var drone in MedicDroneTarget.Active)
+            Vector3 muzzle = equipment != null ? equipment.WeaponOrigin : transform.position + Vector3.up * 1.2f;
+            int count = Physics.OverlapSphereNonAlloc(muzzle, .035f, muzzleContacts, obstructionMask, QueryTriggerInteraction.Ignore);
+            if (count == muzzleContacts.Length) return null;
+            for (int i = 0; i < count; i++)
+                if (!muzzleContacts[i].transform.IsChildOf(transform)) return null;
+
+            MedicCombatTarget nearest = null;
+            float closestToPlayer = defenseRadius * defenseRadius;
+            foreach (var enemy in MedicCombatTarget.Active)
             {
-                if (drone == null || !drone.IsAlive ||
-                    (drone.transform.position - followTarget.position).sqrMagnitude > droneRadius * droneRadius)
+                if (enemy == null || !enemy.CanTakeSupportDamage ||
+                    (enemy.AimPoint - muzzle).sqrMagnitude > defenseRadius * defenseRadius)
                     continue;
 
-                NearbyDrones++;
-                float distance = (drone.transform.position - transform.position).sqrMagnitude;
-                if (distance < nearestDistance && distance <= droneRadius * droneRadius &&
-                    drone.CanBeSuppressed && HasSight(transform.position, drone.transform, 0f))
+                float distance = (enemy.AimPoint - followTarget.position).sqrMagnitude;
+                if (distance < closestToPlayer && ClearSight(muzzle, enemy.AimPoint, enemy.transform))
                 {
-                    nearest = drone;
-                    nearestDistance = distance;
+                    nearest = enemy;
+                    closestToPlayer = distance;
                 }
             }
             return nearest;
@@ -351,10 +373,10 @@ namespace Overgrowth.Medic
 
             if (float.IsPositiveInfinity(bestLength))
             {
-                if (TryReachPlayerDoor())
+                if (TryReachPlayerDoor() || MoveToReachableEdge())
                     return;
                 Stop();
-                NavigationStatus = "No reachable position in escort radius";
+                NavigationStatus = "Retrying route to player";
                 return;
             }
             Move(bestPoint, 0.1f);
@@ -389,7 +411,7 @@ namespace Overgrowth.Medic
                 float standClear = Mathf.Max(1.15f, door.SwingReach + navigation.radius + .35f);
                 if (!SampleDoorSide(centre, outward, standClear, filter, out var near) ||
                     !SampleDoorSide(centre, -outward, 1.15f, filter, out var far) ||
-                    !navigation.CalculatePath(near, scratch) || scratch.status != NavMeshPathStatus.PathComplete ||
+                    !CalculateAgentPath(near) || scratch.status != NavMeshPathStatus.PathComplete ||
                     !NavMesh.CalculatePath(far, playerFloor.position, filter, doorPath) ||
                     doorPath.status != NavMeshPathStatus.PathComplete)
                     continue;
@@ -455,14 +477,101 @@ namespace Overgrowth.Medic
             else Move(HealTarget.transform.position, HasSight(HealTarget.transform) ? healRange * 0.8f : 0.2f);
         }
 
+        bool MoveToReachableEdge()
+        {
+            if (!CanNavigate || !NavMesh.SamplePosition(followTarget.position, out var hit, 1.5f, navigation.areaMask) ||
+                !CalculateAgentPath(hit.position) || scratch.status != NavMeshPathStatus.PathPartial)
+                return false;
+
+            var corners = scratch.corners;
+            if (corners.Length < 2 || Vector3.Distance(transform.position, corners[corners.Length - 1]) < .35f)
+                return false;
+
+            Move(corners[corners.Length - 1], .15f);
+            return true;
+        }
+
         void Move(Vector3 position, float stopDistance)
         {
+            if (!CanNavigate)
+            {
+                Stop();
+                return;
+            }
+
+            if (Time.time < detourUntil && Vector3.Distance(transform.position, detourGoal) > .26f)
+            {
+                SetDestination(detourGoal, .1f);
+                NavigationStatus = "Moving around obstacle";
+                return;
+            }
+
+            detourUntil = 0f;
+            if (blockedBy != null)
+            {
+                Collider blocker = blockedBy;
+                blockedBy = null;
+                if (blocker.enabled && blocker.gameObject.activeInHierarchy &&
+                    TryChooseDetour(blocker.bounds, position, out detourGoal))
+                {
+                    detourUntil = Time.time + 2.5f;
+                    SetDestination(detourGoal, .1f);
+                    NavigationStatus = "Moving around obstacle";
+                    return;
+                }
+            }
+
             if (!PathTo(position, out var destination, out _))
-            { Stop(); NavigationStatus = "No complete path"; return; }
+            {
+                Stop();
+                NavigationStatus = "Retrying incomplete route";
+                return;
+            }
+
+            SetDestination(destination, stopDistance);
+            NavigationStatus = "Moving";
+        }
+
+        void SetDestination(Vector3 destination, float stopDistance)
+        {
             navigation.stoppingDistance = stopDistance;
             navigation.isStopped = false;
-            navigation.SetDestination(destination);
-            NavigationStatus = "Moving";
+            if ((!navigation.hasPath && !navigation.pathPending) ||
+                (navigation.destination - destination).sqrMagnitude > .04f || navigation.isPathStale)
+                navigation.SetDestination(destination);
+        }
+
+        bool TryChooseDetour(Bounds bounds, Vector3 goal, out Vector3 detour)
+        {
+            detour = default;
+            float best = float.PositiveInfinity;
+            float clearance = navigation.radius + .24f;
+            Vector3 min = bounds.min - new Vector3(clearance, 0f, clearance);
+            Vector3 max = bounds.max + new Vector3(clearance, 0f, clearance);
+            int mask = navigation.areaMask;
+
+            for (int i = 0; i < 4; i++)
+            {
+                var corner = new Vector3((i & 1) == 0 ? min.x : max.x, transform.position.y,
+                    (i & 2) == 0 ? min.z : max.z);
+                if (!NavMesh.SamplePosition(corner, out var hit, .4f, mask))
+                    continue;
+
+                Vector3 delta = hit.position - transform.position;
+                if (delta.sqrMagnitude < .16f || MovementBlocked(delta, out _) ||
+                    !CalculateAgentPath(hit.position) || scratch.status != NavMeshPathStatus.PathComplete)
+                    continue;
+
+                // Favor corners that get us closer to the intended escort point.
+                float cost = PathLength(scratch) + Vector3.Distance(hit.position, goal);
+                if (cost < best)
+                {
+                    best = cost;
+                    detour = hit.position;
+                }
+            }
+
+            return !float.IsPositiveInfinity(best);
         }
 
         void Retreat()

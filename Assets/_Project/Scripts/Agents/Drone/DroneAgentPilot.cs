@@ -74,6 +74,9 @@ public sealed class DroneAgentPilot : MonoBehaviour
 
     private DroneEncounter encounter;
     private DroneBrain brain;
+    private DroneGunfire gunfire;
+    private Vector2Int blockedFlightCell;
+    private float avoidCellUntil;
     private AgentAction action;
     private Vector3[] path=Array.Empty<Vector3>();
     private int waypoint;
@@ -91,9 +94,17 @@ public sealed class DroneAgentPilot : MonoBehaviour
     public void Initialise(DroneEncounter owner)
     {
         brain?.Dispose();encounter=owner;
+        gunfire = GetComponent<DroneGunfire>();
+        if (gunfire != null)
+        {
+            settings.MinimumWatchRange = gunfire.MinimumRange + .25f;
+            settings.MaximumWatchRange = Mathf.Max(settings.MinimumWatchRange, gunfire.Range * .73f);
+        }
         var points=new Vector3[patrol.Length];for(int i=0;i<points.Length;i++)points[i]=patrol[i].position;
+        avoidCellUntil = 0f;
         brain=new DroneBrain(new DroneGridView(sector,sight,
-            cell => owner.FlightCellAvailable(this, cell)),sector.Width,sector.Depth,
+            cell => (Time.time >= avoidCellUntil || cell != blockedFlightCell ||
+                     cell == sector.ToCell(transform.position)) && owner.FlightCellAvailable(this, cell)),sector.Width,sector.Depth,
             sector.CellSize,points,null,settings);
         sight.SetFlightPointSampler(FlightPoint);
         sight.RefreshMap();
@@ -107,6 +118,7 @@ public sealed class DroneAgentPilot : MonoBehaviour
         {
             nextThink=Time.time+.25f;
             bool seen = encounter.PlayerInSector(this) && sight.CanSeePlayerFrom(transform.position, 25);
+            if (seen && gunfire != null) seen = gunfire.HasLiveSight(encounter.Player);
             Tracking = seen;
             if(seen){lastSeen=Time.time;lastKnown=encounter.Player.position;}
             var percept=new Percept {SelfPosition=transform.position,SelfHealth01=health,CanSeePlayer=seen,
@@ -129,12 +141,13 @@ public sealed class DroneAgentPilot : MonoBehaviour
         while (budget > 0 && waypoint < path.Length)
         {
             Vector3 destination = FlightPoint(path[waypoint]);
-            var currentCell = sector.ToCell(transform.position);
-            if (sector.InBounds(currentCell))
-                destination.y = Mathf.Min(destination.y, FlightPoint(sector.ToWorld(currentCell)).y);
             // Descend before passing beneath a lower ceiling.
             if (transform.position.y > destination.y + .05f)
                 destination = new Vector3(transform.position.x, destination.y, transform.position.z);
+            // Clear the ceiling edge with the entire aircraft before climbing into open space.
+            else if (destination.y > transform.position.y + .05f &&
+                     Vector3.ProjectOnPlane(destination - transform.position, Vector3.up).sqrMagnitude > .0001f)
+                destination.y = transform.position.y;
             Vector3 delta=destination-transform.position;
             if(delta.sqrMagnitude < .0001f){waypoint++;continue;}
             float distance=Mathf.Min(budget,delta.magnitude);
@@ -146,7 +159,11 @@ public sealed class DroneAgentPilot : MonoBehaviour
             {
                 Transform hit=candidates[i].transform;
                 if(hit==transform||hit.IsChildOf(transform))continue;
-                Status="Flight blocked by "+hit.name+"; holding position";return;
+                blockedFlightCell = sector.ToCell(path[waypoint]);
+                avoidCellUntil = Time.time + 1.25f;
+                nextThink = Mathf.Min(nextThink, Time.time + .1f);
+                Status = "Rerouting around " + hit.name;
+                return;
             }
             transform.position+=direction*distance;
             TravelledDistance += distance;

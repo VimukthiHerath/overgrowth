@@ -8,6 +8,9 @@ using UnityEngine;
 public sealed class DroneGunfire : MonoBehaviour
 {
     [SerializeField, Min(1f)] float range = 9f;
+    [SerializeField, Min(0f)] float minimumRange = 2f;
+    public float MinimumRange => minimumRange;
+    public float Range => range;
     [SerializeField, Min(0.1f)] float lockOnSeconds = 1.2f;     // warning time before the first shot
     [SerializeField, Min(0.1f)] float secondsBetweenShots = 1.5f;
     [SerializeField, Min(0f)] float damage = 5f;
@@ -17,6 +20,9 @@ public sealed class DroneGunfire : MonoBehaviour
     Health ownHealth;
     Health playerHealth;
     Transform player;
+    Collider playerBody;
+    readonly RaycastHit[] shotHits = new RaycastHit[16];
+    readonly Collider[] muzzleContacts = new Collider[12];
     float trackingSince = -1f;
     float nextShot;
     LineRenderer bolt;
@@ -37,6 +43,7 @@ public sealed class DroneGunfire : MonoBehaviour
     void OnDisable()
     {
         if (ownHealth != null) ownHealth.Damaged -= OnDamaged;
+        CancelLock();
     }
 
     // Keep the brain's own health value in step with the shared Health, so a hurt drone retreats.
@@ -48,24 +55,29 @@ public sealed class DroneGunfire : MonoBehaviour
         if (movement == null) return;
         player = movement.transform;
         playerHealth = movement.GetComponent<Health>();
+        playerBody = movement.GetComponent<Collider>();
     }
 
     void Update()
     {
-        if (player == null || playerHealth == null || !playerHealth.IsAlive) { trackingSince = -1f; return; }
+        if (player == null || playerHealth == null || !playerHealth.IsAlive ||
+            (ownHealth != null && !ownHealth.IsAlive) || !GameFlow.EnemiesMayAttack ||
+            !pilot.Tracking)
+        {
+            CancelLock();
+            return;
+        }
 
         Vector3 muzzle = transform.position + Vector3.down * 0.15f;
-        Vector3 target = player.position + Vector3.up * 1.0f;
+        Vector3 target = playerBody != null ? playerBody.bounds.center : player.position;
         Vector3 to = target - muzzle;
-        bool inRange = to.magnitude <= range;
-        bool clear = inRange && pilot.Tracking &&
-            !(Physics.Raycast(muzzle, to.normalized, out RaycastHit hit, to.magnitude, ~0, QueryTriggerInteraction.Ignore) &&
-              !hit.transform.IsChildOf(player));
+        if (Vector3.ProjectOnPlane(to, Vector3.up).sqrMagnitude < minimumRange * minimumRange ||
+            to.sqrMagnitude > range * range || !PlayerIsFirstHit(muzzle, target, player))
+        {
+            CancelLock();
+            return;
+        }
 
-        // A drone the player cannot see must not shoot: it has to be in front of the camera.
-        if (clear && (!GameFlow.EnemiesMayAttack || !InPlayerView(transform.position))) clear = false;
-
-        if (!clear) { trackingSince = -1f; if (bolt != null && !firing) bolt.enabled = false; return; }
         if (trackingSince < 0f)
         {
             trackingSince = Time.time;
@@ -90,20 +102,66 @@ public sealed class DroneGunfire : MonoBehaviour
             Source = Team.Security
         });
         if (hitPlayer) playerHealth.TakeDamage(damage, muzzle);
-        StartCoroutine(ShowBolt(muzzle, hitPlayer ? target : target + Random.insideUnitSphere * 0.8f));
+        Vector3 end = hitPlayer ? target : target + Random.insideUnitSphere * 0.8f;
+        if (TryFirstHit(muzzle, end, out var contact)) end = contact.point;
+        StartCoroutine(ShowBolt(muzzle, end));
+    }
+
+    void CancelLock()
+    {
+        trackingSince = -1f;
+        if (firing)
+        {
+            StopAllCoroutines();
+            firing = false;
+        }
+        if (bolt != null) bolt.enabled = false;
+    }
+
+    internal bool HasLiveSight(Transform target)
+    {
+        if (target == null || !target.TryGetComponent<Collider>(out var body)) return false;
+        return PlayerIsFirstHit(transform.position + Vector3.down * .15f, body.bounds.center, target);
+    }
+
+    // An occluder containing the muzzle is not reported by a raycast.
+    internal bool PlayerIsFirstHit(Vector3 muzzle, Vector3 target, Transform expectedPlayer)
+    {
+        int count = Physics.OverlapSphereNonAlloc(muzzle, .035f, muzzleContacts, ~0, QueryTriggerInteraction.Ignore);
+        if (count == muzzleContacts.Length) return false;
+        for (int i = 0; i < count; i++)
+            if (!muzzleContacts[i].transform.IsChildOf(transform)) return false;
+
+        return TryFirstHit(muzzle, target, out var hit) && hit.transform.IsChildOf(expectedPlayer);
+    }
+
+    bool TryFirstHit(Vector3 from, Vector3 to, out RaycastHit nearest)
+    {
+        nearest = default;
+        Vector3 travel = to - from;
+        float distance = travel.magnitude;
+        if (distance < .001f) return false;
+        Vector3 direction = travel / distance;
+        RaycastHit[] results = shotHits;
+        int count = Physics.RaycastNonAlloc(from, direction, results, distance, ~0, QueryTriggerInteraction.Ignore);
+        if (count == results.Length)
+        {
+            results = Physics.RaycastAll(from, direction, distance, ~0, QueryTriggerInteraction.Ignore);
+            count = results.Length;
+        }
+
+        float best = float.PositiveInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = results[i];
+            if (hit.transform.IsChildOf(transform) || hit.distance >= best) continue;
+            nearest = hit;
+            best = hit.distance;
+        }
+        return !float.IsPositiveInfinity(best);
     }
 
     bool firing;
-    Camera view;
-
-    bool InPlayerView(Vector3 world)
-    {
-        if (view == null) view = player.GetComponentInChildren<Camera>();
-        if (view == null) return true;
-        Vector3 v = view.WorldToViewportPoint(world);
-        return v.z > 0f && v.x > -0.05f && v.x < 1.05f && v.y > -0.05f && v.y < 1.05f;
-    }
-
     void EnsureBolt()
     {
         if (bolt != null) return;
@@ -135,21 +193,6 @@ public sealed class DroneGunfire : MonoBehaviour
         firing = true;
         EnsureBolt();
         bolt.startWidth = 0.05f; bolt.endWidth = 0.02f;
-        if (bolt == null)
-        {
-            bolt = new GameObject("DroneBolt").AddComponent<LineRenderer>();
-            bolt.transform.SetParent(transform, false);
-            bolt.useWorldSpace = true;
-            bolt.positionCount = 2;
-            bolt.startWidth = 0.05f;
-            bolt.endWidth = 0.02f;
-            if (boltMaterial == null)
-            {
-                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-                boltMaterial = new Material(shader) { color = new Color(1f, 0.15f, 0.1f) };
-            }
-            bolt.sharedMaterial = boltMaterial;
-        }
         bolt.SetPosition(0, from);
         bolt.SetPosition(1, to);
         bolt.enabled = true;

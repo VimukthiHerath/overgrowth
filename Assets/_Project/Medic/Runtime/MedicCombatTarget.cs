@@ -4,26 +4,29 @@ using UnityEngine;
 namespace Overgrowth.Medic
 {
     [DisallowMultipleComponent]
-    public sealed class MedicDroneTarget : MonoBehaviour
+    public sealed class MedicCombatTarget : MonoBehaviour
     {
-        internal static readonly HashSet<MedicDroneTarget> Active = new();
+        internal static readonly HashSet<MedicCombatTarget> Active = new();
         IMedicVitality vitality;
+        Collider body;
         float medicDamage;
 
         public bool IsAlive => vitality != null && vitality.IsAlive;
+        internal Vector3 AimPoint => body != null && body.enabled ? body.bounds.center : transform.position;
 
         void OnEnable()
         {
             vitality = GetComponent<IMedicVitality>();
+            body = GetComponent<Collider>();
             Active.Add(this);
         }
 
         void OnDisable() => Active.Remove(this);
 
-        internal bool CanBeSuppressed => IsAlive &&
+        internal bool CanTakeSupportDamage => IsAlive &&
             MedicUtility.SupportDamage(vitality.Current, vitality.Maximum, medicDamage) > 0f;
 
-        internal bool Suppress()
+        internal bool TakeSupportHit()
         {
             if (!IsAlive)
                 return false;

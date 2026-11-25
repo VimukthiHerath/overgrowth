@@ -6,6 +6,8 @@ using UnityEngine;
 public sealed class DroneSettings
 {
     public float WatchDistance = 12;
+    public float MinimumWatchRange;
+    public float MaximumWatchRange; // Zero means the observation-only drone has no combat range limit.
     public float ThreatWeight = 8;
     public float ReplanInterval = 1;
     public float AlertInterval = 3;
@@ -56,6 +58,7 @@ public sealed class DroneBrain : IAgentBrain, IDisposable
     private Vector3 playerAtPlan;
     private Vector3 lastObserved;
     private bool wasFaced;
+    private int searchStep;
     public int PlanCount { get; private set; }
 
     public DroneBrain(IGridView grid, int width, int depth, float cellSize,
@@ -97,13 +100,20 @@ public sealed class DroneBrain : IAgentBrain, IDisposable
                     // Approach the last observed position using only the navigation grid.
                     PlanTo(p, lastObserved, "Investigate", false);
                 }
+                else if (p.TimeNow - lastPlan >= settings.ReplanInterval &&
+                         (path.Length == 0 || !PathUsable() || Distance(p.SelfPosition, target) <= settings.ArrivalDistance))
+                {
+                    SearchNearLastSeen(p);
+                }
                 if (path.Length > 0)
-                    return Action(ActionType.Investigate, "Lost sight: check last seen position", false);
+                    return Action(ActionType.Investigate, "Lost sight: search around last seen position", false);
+                return Idle(p, "Searching: no reachable search point yet", false);
             }
             claims.Release(owner);
             return Patrol(p);
         }
 
+        searchStep = 0;
         lastSeen = p.TimeNow;
         lastObserved = p.PlayerPosition;
         bool broadcast = p.TimeNow >= nextAlert;
@@ -135,6 +145,10 @@ public sealed class DroneBrain : IAgentBrain, IDisposable
             if (!grid.InBounds(cell) || !grid.Walkable(cell) || !sampled.Add(cell)) continue;
             if (claims.ClaimedByOther(owner, cell, settings.WatchSeparation / cellSize)) continue;
             point = grid.ToWorld(cell);
+            float distance = Distance(point, p.PlayerPosition);
+            if (distance < settings.MinimumWatchRange ||
+                (settings.MaximumWatchRange > 0f && distance > settings.MaximumWatchRange))
+                continue;
             float score = 0.5f * Angle(p.PlayerForward, point - p.PlayerPosition) / 180f
                 + 0.3f * grid.Visible(cell)
                 + 0.2f * (1 - Math.Min(1, Distance(point, p.SelfPosition) / 30))
@@ -159,6 +173,27 @@ public sealed class DroneBrain : IAgentBrain, IDisposable
             claims.Set(owner, candidate.Cell);
             return;
         }
+    }
+
+    private void SearchNearLastSeen(in Percept p)
+    {
+        const int directions = 8;
+        float radius = Math.Max(cellSize * 2f, settings.ArrivalDistance + cellSize);
+        for (int attempt = 0; attempt < directions; attempt++)
+        {
+            double angle = (searchStep++ % directions) * Math.PI * 2 / directions;
+            Vector3 point = lastObserved + new Vector3((float)Math.Cos(angle), 0, (float)Math.Sin(angle)) * radius;
+            Vector2Int cell = grid.ToCell(point);
+            if (!grid.InBounds(cell) || Distance(p.SelfPosition, grid.ToWorld(cell)) <= settings.ArrivalDistance)
+                continue;
+
+            PlanTo(p, point, "Investigate", false);
+            if (path.Length > 0)
+                return;
+        }
+        path = Array.Empty<Vector3>();
+        pathCells = Array.Empty<Vector2Int>();
+        lastPlan = p.TimeNow;
     }
 
     private AgentAction Patrol(in Percept p)

@@ -78,7 +78,7 @@ namespace Overgrowth.Medic
                     ally.Damage(ally.Current - 20f);
             }
             if (medic.playerSupport)
-                GUILayout.Label($"Nearby drones: {medic.NearbyDrones} | Support shots: {medic.SupportShots} | Heal cap: 75%");
+                GUILayout.Label($"Support shots: {medic.SupportShots} | Heal cap: 75%");
 
             if (GUILayout.Button("Damage ally by 30")) ally.Damage(30f);
             if (GUILayout.Button("Restore ally (does not revive)")) ally.Heal(100f);
@@ -108,7 +108,7 @@ namespace Overgrowth.Medic
                         var drone = CreateActor("Demo drone", position, threatMaterial);
                         drone.transform.SetParent(transform);
                         drone.AddComponent<MedicHealth>();
-                        drone.AddComponent<MedicDroneTarget>();
+                        drone.AddComponent<MedicCombatTarget>();
                         supportDrones[i] = drone;
                     }
                 }
