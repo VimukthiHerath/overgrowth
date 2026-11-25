@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.InputSystem;
 
 // Unity wrapper around ScentGrid. Samples the NavMesh to find walkable cells, reads Flooded-tagged
 // colliders as scent-wiping water, lays the player's trail, decays it, and draws a debug heat-map.
@@ -37,6 +38,10 @@ public sealed class ScentMap : MonoBehaviour
     float nextDecay;
     const float DecayStep = 0.1f;
 
+    // Demo switch (press N): dogs ignore their eyes and follow only the scent, so the trail, the water and the
+    // search behaviour can be shown without the dog simply chasing the player on sight.
+    public static bool NoseOnly { get; private set; }
+
     public ScentGrid Grid => grid;
     public float CellSize => cellSize;
     public bool IsReady => grid != null;
@@ -44,7 +49,11 @@ public sealed class ScentMap : MonoBehaviour
     Vector3 Origin => transform.position - new Vector3(width * cellSize * 0.5f, 0f, depth * cellSize * 0.5f);
 
     // Awake, so the grid exists before any DogBody.Start asks for it.
-    void Awake() => Rebuild();
+    void Awake()
+    {
+        NoseOnly = false;   // every play session starts with normal senses
+        Rebuild();
+    }
 
     void Start()
     {
@@ -139,6 +148,7 @@ public sealed class ScentMap : MonoBehaviour
 
     void Update()
     {
+        if (Keyboard.current != null && Keyboard.current.nKey.wasPressedThisFrame) NoseOnly = !NoseOnly;
         if (grid == null) return;
         float now = Time.time;
 
@@ -172,6 +182,15 @@ public sealed class ScentMap : MonoBehaviour
             grid.Decay(now - lastDecay, halfLife, now);
             lastDecay = now;
         }
+    }
+
+    void OnGUI()
+    {
+        if (!NoseOnly) return;
+        var style = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft };
+        GUI.color = new Color(1f, 0.85f, 0.3f);
+        GUI.Label(new Rect(16f, 40f, 520f, 28f), "DOG DEMO: nose only (dogs ignore sight).  N to switch off", style);
+        GUI.color = Color.white;
     }
 
     void OnDrawGizmos()

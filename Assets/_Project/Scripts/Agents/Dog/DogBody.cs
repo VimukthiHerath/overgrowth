@@ -221,6 +221,7 @@ public class DogBody : MonoBehaviour
 
     bool CanSeePlayer()
     {
+        if (ScentMap.NoseOnly) return false;   // demo switch: scent only
         Vector3 eye = transform.position + Vector3.up * eyeHeight;
         Vector3 target = player.position + Vector3.up * 1.0f;
         Vector3 to = target - eye;
